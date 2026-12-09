@@ -83,7 +83,7 @@ flowchart LR
 
 ```text
 web/                 React + Vite app (src/, unit tests)
-e2e/                 Playwright tests
+web/e2e/             Playwright tests (inside the web package, one package.json)
 tracking/            tracking_plan.json, GTM container export
 analytics/           Python: synthetic/, quality/, stats/, tests/
 sql/                 models/, quality/

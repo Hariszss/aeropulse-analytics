@@ -4,34 +4,38 @@ Each stage starts only after the owner approves the previous one. Hours are focu
 estimates, not including owner console work or waiting for data. Acceptance criteria per stage
 are in [acceptance_criteria.md](acceptance_criteria.md).
 
+In Stage 2 the owner asked for a shorter timeline. The plan below is re-scoped for a fast path to
+a **public, tracked demo**; the remaining stage contents are a proposal until each stage prompt
+confirms them.
+
 ## MVP stages
 
 | Stage | Scope | Est. hours | Owner actions needed | Status |
 |---|---|---|---|---|
 | 0 | Git init, project instructions | 0.5 | — | Done |
-| 1 | Requirements, KPIs, architecture, governance docs | 2 | Review and approve | Implemented (awaiting approval) |
-| 2 | Vite + React + TS scaffold; booking journey FR-01…FR-08, FR-13; deterministic flight data; unit tests; GitHub Actions CI; Cloudflare Pages deploy | 9 | Create GitHub repo; create Cloudflare account and connect the repo | Not started |
-| 3 | `tracking_plan.json`; dataLayer module; consent banner (FR-09); event inspector (FR-11); experiment assignment and variant UI (FR-12); internal traffic flag (FR-14); Playwright tracking tests | 8 | — | Not started |
-| 4 | GTM container and GA4 property configuration (step-by-step guide); Consent Mode setup; DebugView verification; **BigQuery export link**; GTM container export to repo | 4 | Create GA4 property, GTM container and Google Cloud sandbox project; follow the guide; confirm DebugView results | Not started |
-| 5 | Python synthetic generator (seeded, planted defects, planted experiment effect); BigQuery load to `aeropulse_synthetic`; pytest | 6 | Run the load (or authorise local credentials) | Not started |
-| 6 | SQL KPI models and marts; SQL + Python data quality checks; consistency checks from the KPI dictionary | 7 | Run queries in the BigQuery console if CI has no credentials | Not started |
-| 7 | A/B test analysis (sample size, SRM, z-test, CIs) in Python; case study page (FR-16) | 5 | — | Not started |
-| 8 | Looker Studio dashboards (business + data quality); dashboards page (FR-15) with static fallback | 5 | Build or approve the report and its sharing setting | Not started |
-| 9 | Hardening: accessibility basics, performance, README and docs final pass, end-to-end review | 3 | Final review | Not started |
-| | **Total** | **≈ 49.5** | | |
+| 1 | Requirements, KPIs, architecture, governance docs | 2 | Review and approve | Done (approved) |
+| 2 | Functional booking app (React, TS, Vite); unit + e2e tests; screenshots | 3–4 (target) | Approve Node.js install | Implemented (awaiting approval) |
+| 3 | Deploy: GitHub repo + GitHub Actions CI + Cloudflare Pages | 1–1.5 | Commit-email decision; create GitHub repo and Cloudflare account; connect them | Not started |
+| 4 | Tracking layer: `tracking_plan.json`, dataLayer module, consent banner, event inspector, internal traffic flag, Playwright tracking tests | 3–4 | — | Not started |
+| 5 | GTM + GA4 configuration guide, Consent Mode, DebugView verification, **BigQuery export link** | 2 | Create GA4 property, GTM container, Google Cloud sandbox project; follow the guide | Not started |
+| 6 | Synthetic data (Python, seeded, planted defects and effect), BigQuery load | 3–4 | Run the load | Not started |
+| 7 | SQL KPI models, data quality checks | 4 | Run queries in BigQuery | Not started |
+| 8 | A/B test: variant B + assignment, statistical analysis on synthetic data, case study page | 4 | — | Not started |
+| 9 | Looker Studio dashboards, dashboards page with static fallback, final docs pass | 4 | Build or approve the report and its sharing | Not started |
+| | **Remaining after Stage 2** | **≈ 21–24** | | |
+
+**Fastest path to a public tracked demo:** Stages 3 → 4 → 5, about 6–8 focused hours plus about
+1 hour of owner console work. After Stage 3 the booking app is public (untracked); after Stage 5
+it sends consented events to GA4.
 
 **Calendar note:** the first BigQuery export table appears roughly one day after the link is made
-in Stage 4, and can be updated for about 72 hours. Stages 5–7 use synthetic data and can proceed
-while live data accumulates. Live-data sections of Stages 6 and 8 need at least a few days of
-exported data.
-
-**Critical path for a working online MVP:** Stages 2 → 3 → 4. After Stage 4 the public demo is
-live with verified tracking. Stages 5–9 add the analytics layer.
+(Stage 5) and can be updated for about 72 hours. Stages 6–8 use synthetic data and can proceed
+while live data accumulates.
 
 ## Post-MVP backlog (not scheduled)
 
 - Authoritative booking log (for example Cloudflare Workers + D1) to reconcile GA4 purchases
-- Round trips, seat selection, multiple currencies
+- Multi-city, further cabin classes, seat selection, multiple currencies
 - Bayesian analysis, sequential testing, CUPED variance reduction
 - Automated BigQuery checks in CI with a least-privilege service account
 - GA4 Data API reporting automation

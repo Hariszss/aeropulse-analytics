@@ -123,7 +123,7 @@ Two data sources are used, and they are never blended in one metric:
   baggage attach rate, simulated ROAS (synthetic only).
 - **Approach:** BigQuery mart tables per data origin, shown in Looker Studio.
 - **Business action:** Simulated budget and route decisions in the case study.
-- **Limitations:** All revenue is simulated, in a single currency (USD). There is no real ad spend,
+- **Limitations:** All revenue is simulated, in a single currency (EUR). There is no real ad spend,
   so ROAS exists only for synthetic data.
 
 ## 4. MVP functional requirements
@@ -132,12 +132,12 @@ Two data sources are used, and they are never blended in one metric:
 
 | ID | Requirement |
 |---|---|
-| FR-01 | Flight search: origin and destination from a fixed list of airports, departure date, 1–4 passengers, one-way only. Input validation. |
-| FR-02 | Flight results: 3–6 deterministic, simulated flights per route and date (same input gives same results), sortable by price and time. |
+| FR-01 | Flight search: 10 European airports, one-way or return, departure and return dates, 1–6 passengers, cabin class (Economy only in the MVP). Validation of routes, dates and passenger counts. |
+| FR-02 | Flight results: 4–6 deterministic, simulated nonstop flights per route and date (same input gives same results), sortable by departure time and price. Separate outbound and return selection for return trips. |
 | FR-03 | Flight selection. |
-| FR-04 | Fare selection: three fare families (Basic, Standard, Flex). This step is the A/B test target. |
-| FR-05 | Optional baggage: 0–2 checked bags per passenger, priced per bag. |
-| FR-06 | Simulated checkout: fictional passenger names (a "fill demo passenger" button), **no card or payment fields**, a "Complete simulated booking" button. Passenger details are never tracked. |
+| FR-04 | Fare selection: Economy Light, Standard and Flex. This step is the A/B test target. |
+| FR-05 | Optional extra checked baggage: 0–2 per passenger, priced per bag per flight. |
+| FR-06 | Simulated checkout: review and price breakdown in EUR. **No names, contact, passport or payment fields.** A "Complete demo booking" button. |
 | FR-07 | Booking confirmation with a fictional booking reference, used as `transaction_id`. |
 | FR-08 | A persistent notice on every page: "Simulation — fictional airline, no real bookings or payments." |
 | FR-09 | Consent banner. Analytics tags fire only after consent (see [privacy doc](privacy_and_data_governance.md)). |
@@ -149,7 +149,9 @@ Two data sources are used, and they are never blended in one metric:
 | FR-15 | Dashboards page: an embedded or linked Looker Studio report, or the static fallback, labelled by data origin. |
 | FR-16 | Experiment case study page: hypothesis, design, results on synthetic data, and limitations. |
 
-**Post-MVP:** round trips and multi-city, seat selection, multiple currencies, an authoritative
+FR-01 to FR-08 and FR-13 were implemented in Stage 2; see [booking_application.md](booking_application.md).
+
+**Post-MVP:** multi-city, further cabin classes, seat selection, multiple currencies, an authoritative
 transaction log for reconciliation (§5), Bayesian and sequential testing, variance reduction
 (CUPED), server-side tagging, automated GA4 Data API reporting, accessibility audit (WCAG AA),
 localisation.

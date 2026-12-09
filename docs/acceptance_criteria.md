@@ -19,17 +19,29 @@ in a web console). Results are reported as PASS, FAIL or NOT VERIFIED.
 | S1-09 | No paid services were activated | Manual: no cloud resources were created |
 | S1-10 | No application features were implemented | Manual: repository contains only docs |
 
-## Stage 2 — App scaffold, booking journey, CI, deployment
+## Stage 2 — Functional booking application (local)
+
+Scope changed by the owner: CI and deployment moved to the deployment stage (DEP-xx below).
 
 | ID | Criterion | Verification |
 |---|---|---|
-| S2-01 | `npm ci`, lint, type check, unit tests and build succeed locally and in GitHub Actions | Auto |
-| S2-02 | A user can complete search → results → flight → fare → baggage → checkout → confirmation on desktop and mobile viewports | Auto (Playwright, 2 viewports) |
-| S2-03 | Same search input gives identical flights and prices (deterministic generator) | Auto (unit) |
-| S2-04 | Booking value = fare × passengers + baggage + fees, matching the confirmation page | Auto (unit + e2e) |
-| S2-05 | The simulation notice (FR-08) is visible on every route | Auto (e2e) |
-| S2-06 | The checkout has no card or payment input fields | Auto (e2e) |
-| S2-07 | The production URL on Cloudflare Pages serves the app, and deep links work after a refresh | Owner + Manual |
+| S2-01 | Type check, unit tests, e2e tests and production build succeed locally | Auto |
+| S2-02 | One-way and return journeys complete search → flights → fare → extras → checkout → confirmation on desktop and mobile viewports | Auto (Playwright, 2 projects) |
+| S2-03 | Same search input gives identical flights and prices | Auto (unit) |
+| S2-04 | Totals = fare + taxes + bags = Σ per-passenger totals; checkout and confirmation totals match | Auto (unit + e2e) |
+| S2-05 | The fictional/independent notice is visible on every page | Manual (screenshots) + Auto (home) |
+| S2-06 | No input fields for personal or payment data | Auto (e2e) |
+| S2-07 | Repeated confirmation clicks, refresh and back navigation never create a second booking or a duplicate charge | Auto (unit + e2e) |
+| S2-08 | No requests leave the site | Auto (e2e) |
+| S2-09 | No horizontal overflow on the mobile journey | Auto (e2e) + screenshots |
+
+## Deployment (next stage)
+
+| ID | Criterion | Verification |
+|---|---|---|
+| DEP-01 | GitHub Actions runs type check, unit tests, e2e tests and build on every push and PR | Auto |
+| DEP-02 | The Cloudflare Pages production URL serves the app, and deep links work after a refresh | Owner + Manual |
+| DEP-03 | Repository is public only after the secrets and private-data check, with the commit email decision made | Owner |
 
 ## Stage 3 — Tracking layer, consent, inspector, experiment
 

@@ -5,8 +5,8 @@ requirements for the regions the demo is shared in.
 
 ## 1. Data minimisation
 
-- **No PII is collected.** Passenger names are fictional and are never pushed to the dataLayer,
-  GA4 or anywhere else. There are no payment, email, phone or document fields.
+- **No PII is collected.** The booking journey has no name, email, phone, passport or payment
+  fields at all (verified by an end-to-end test in Stage 2). Passengers are only counted.
 - Event parameters contain only controlled values (IDs, codes, enums, numbers) defined in the
   tracking plan. No free text from forms is tracked. A Playwright test enforces this (S3-04).
 - `user_pseudo_id` (GA4 cookie) and `demo_session_id` are pseudonymous identifiers. They never
@@ -33,6 +33,7 @@ requirements for the regions the demo is shared in.
 
 | Key | Storage | Set when | Purpose |
 |---|---|---|---|
+| `aeropulse.booking.v1` | sessionStorage | During a booking (implemented, Stage 2) | Booking selections and confirmation, so a refresh does not lose or duplicate a booking. No personal data; cleared when the tab closes. |
 | Consent choice | localStorage | The visitor makes a choice | Remember the choice |
 | `ap_visitor_id` | localStorage | Only after analytics consent | Stable experiment assignment |
 | `demo_session_id`, `event_seq` | sessionStorage | Always (never leaves the browser without consent) | Event sequencing and the inspector |

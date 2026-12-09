@@ -16,8 +16,18 @@ confirmed in the stage named), **Superseded**.
 | TD-09 | Seeded synthetic data with planted defects and effects | Accepted |
 | TD-10 | User-level, frequentist, fixed-horizon A/B test | Accepted |
 | TD-11 | Looker Studio over aggregate marts, static fallback | Accepted |
-| TD-12 | Vitest, Playwright and pytest; CI on GitHub Actions | Proposed (Stage 2) |
-| TD-13 | Simulated prices in a single currency (USD) | Accepted |
+| TD-12 | Vitest, Playwright and pytest; CI on GitHub Actions | Accepted (Stage 2; CI workflow not yet created) |
+| TD-13 | Simulated prices in a single currency (EUR) | Accepted (changed from USD in Stage 2) |
+| TD-14 | Public GitHub repository, after a secrets and private-data check | Accepted (not yet published) |
+| TD-15 | `.gitattributes` normalises text files to LF | Accepted |
+| TD-16 | Domain logic in pure TypeScript modules, separate from React | Accepted |
+| TD-17 | Booking state: one reducer, derived prices, sessionStorage only | Accepted |
+| TD-18 | URL route per booking step (React Router), guarded by booking state | Accepted |
+| TD-19 | Build on Node 22 LTS (`.node-version`), develop on Node 22+ | Accepted |
+
+Owner approvals at the start of Stage 2: EUR, the "AeroPulse Air" brand, Basic Consent Mode
+(TD-07), the fare-comparison experiment (TD-10), Vitest (TD-12), the static React architecture
+(TD-01) and a public repository (TD-14).
 
 ---
 
@@ -91,8 +101,10 @@ confirmed in the stage named), **Superseded**.
   metric: user conversion after first exposure. Fixed horizon, two-proportion z-test, SRM gate.
 - **Why:** the randomisation unit matches the analysis unit, so observations are independent. A
   fixed-horizon frequentist test is the industry baseline and easy to explain.
-- **Proposed experiment:** fare selection shown as a side-by-side comparison table (B) versus
-  stacked cards (A). Final hypothesis and minimum detectable effect are set in Stage 3 and Stage 7.
+- **Approved experiment:** control (A) = the Stage 2 fare cards (one card per fare, inclusions
+  listed per card); variant (B) = a feature-by-feature comparison table across the three fares.
+  `FareSelector` already takes a `layout` prop for this; variant B and randomisation are added in
+  the experiment stage. Final hypothesis and minimum detectable effect are set then.
 
 ### TD-11 Dashboards
 - **Decision:** Looker Studio reports read only small aggregate mart tables, with owner's
@@ -102,14 +114,55 @@ confirmed in the stage named), **Superseded**.
   on the owner's sandbox quota. Small marts keep that cost negligible and avoid exposing raw
   events.
 
-### TD-12 Testing and CI (proposed)
+### TD-12 Testing and CI
 - **Decision:** Vitest for TypeScript unit tests (native to Vite), Playwright for end-to-end and
   tracking tests, pytest for Python. GitHub Actions runs all three on every push and pull
   request. Playwright aborts GA4 requests after recording them.
 - **Why:** each is the standard tool for its layer and free. A public repository gets unlimited
   standard-runner minutes.
-- **To confirm in Stage 2:** Vitest (not in the original tool list) and repository visibility.
+- **Status:** Vitest and Playwright are in use (Stage 2). The GitHub Actions workflow is created
+  with the deployment stage.
 
 ### TD-13 Single currency
-- **Decision:** all simulated prices in USD. No currency conversion.
+- **Decision:** all simulated prices in EUR (owner decision, Stage 2; originally USD). Integer
+  cents internally, formatted with `Intl.NumberFormat`. No currency conversion.
 - **Why:** GA4 purchase events need a currency, and one currency keeps revenue KPIs simple.
+
+### TD-14 Public repository
+- **Decision:** the GitHub repository will be public, which also gives unlimited CI minutes.
+- **Before publishing:** scan for secrets and private data (done in Stage 2: none in the files;
+  no file contains a local user path). Git commit metadata contains the author's
+  name and email, so a GitHub no-reply email should be decided before the first push.
+
+### TD-15 Line endings
+- **Decision:** `.gitattributes` with `* text=auto eol=lf`; images marked binary.
+- **Why:** consistent diffs between Windows development and Linux CI/Cloudflare builds.
+
+### TD-16 Domain logic separate from UI
+- **Decision:** `web/src/domain/` holds pure TypeScript (airports, dates/time zones, flight
+  generation, fares, pricing, validation, booking reducer, booking reference, storage). React
+  components only render state and dispatch actions.
+- **Why:** business rules are unit-tested without a browser, the same rules can be reused by
+  tests and later by tracking code, and UI changes (such as the experiment variant) cannot
+  change prices by accident.
+
+### TD-17 Booking state
+- **Decision:** a single `useReducer` in `BookingContext`. Selections are stored as absolute
+  values (chosen fare, bag count per passenger); prices are always recalculated from them. The
+  confirmed booking stores a price snapshot and locks the state. State is saved to
+  `sessionStorage` only.
+- **Why:** recalculation makes double charging impossible by construction; locking makes
+  confirmation idempotent (repeated clicks, refreshes and back navigation cannot create a second
+  booking); session scope keeps a refresh safe without any persistent identifier.
+
+### TD-18 Routing
+- **Decision:** one URL per step (`/book/flights/outbound`, `/book/fare`, …) with React Router.
+  A `StepGuard` redirects deep links to the first incomplete step. Cloudflare Pages serves
+  `index.html` for unknown paths when no `404.html` exists (SPA mode), so deep links work.
+- **Why:** each step is a distinct, trackable page view in Stage 3.
+- **To verify at deployment:** SPA fallback behaviour on the live Cloudflare Pages URL.
+
+### TD-19 Node.js version
+- **Decision:** `web/.node-version` pins Node 22.16.0 (LTS) for the Cloudflare build; all
+  dependencies support Node ≥ 22.12. Local development used Node 26.14.0 LTS (installed in
+  Stage 2 with winget).
