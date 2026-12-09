@@ -36,7 +36,7 @@ Scope changed by the owner: CI and deployment moved to the deployment stage (DEP
 | S2-09 | No horizontal overflow on the mobile journey | Auto (e2e) + screenshots |
 | S2-10 | Keyboard-only booking possible with visible focus; no axe-core WCAG 2.1 A/AA violations on any page | Auto (e2e) |
 
-## Deployment (next stage)
+## Stage 3 — GitHub, CI and public deployment
 
 | ID | Criterion | Verification |
 |---|---|---|

@@ -14,17 +14,17 @@ confirms them.
 |---|---|---|---|---|
 | 0 | Git init, project instructions | 0.5 | — | Done |
 | 1 | Requirements, KPIs, architecture, governance docs | 2 | Review and approve | Done (approved) |
-| 2 | Functional booking app (React, TS, Vite); unit + e2e tests; screenshots | 3–4 (target) | Approve Node.js install | Implemented (awaiting approval) |
-| 3 | Deploy: GitHub repo + GitHub Actions CI + Cloudflare Pages | 1–1.5 | Commit-email decision; create GitHub repo and Cloudflare account; connect them | Not started |
+| 2 | Functional booking app (React, TS, Vite); unit + e2e tests; screenshots; keyboard and axe checks | 3–4 (target) | Approve Node.js install | Done (approved) |
+| 3 | Deploy: public GitHub repo, GitHub Actions CI, Cloudflare Pages (https://aeropulse-analytics.pages.dev) | 1–1.5 | Create GitHub repo and Cloudflare Pages project (done) | Implemented (awaiting approval) |
 | 4 | Tracking layer: `tracking_plan.json`, dataLayer module, consent banner, event inspector, internal traffic flag, Playwright tracking tests | 3–4 | — | Not started |
 | 5 | GTM + GA4 configuration guide, Consent Mode, DebugView verification, **BigQuery export link** | 2 | Create GA4 property, GTM container, Google Cloud sandbox project; follow the guide | Not started |
 | 6 | Synthetic data (Python, seeded, planted defects and effect), BigQuery load | 3–4 | Run the load | Not started |
 | 7 | SQL KPI models, data quality checks | 4 | Run queries in BigQuery | Not started |
 | 8 | A/B test: variant B + assignment, statistical analysis on synthetic data, case study page | 4 | — | Not started |
 | 9 | Looker Studio dashboards, dashboards page with static fallback, final docs pass | 4 | Build or approve the report and its sharing | Not started |
-| | **Remaining after Stage 2** | **≈ 21–24** | | |
+| | **Remaining after Stage 3** | **≈ 20–22** | | |
 
-**Fastest path to a public tracked demo:** Stages 3 → 4 → 5, about 6–8 focused hours plus about
+**Fastest path to a public tracked demo:** Stages 4 → 5, about 5–6 focused hours plus about
 1 hour of owner console work. After Stage 3 the booking app is public (untracked); after Stage 5
 it sends consented events to GA4.
 

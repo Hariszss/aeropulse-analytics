@@ -1,11 +1,11 @@
-# Booking Application (Stage 2)
+# Booking Application
 
 The AeroPulse Air booking simulation in [`web/`](../web). A static React + TypeScript + Vite app,
-with no backend and no external requests. Analytics tracking is **not** implemented yet (Stage 3).
+with no backend and no external requests. Analytics tracking is **not** implemented yet.
 
 ## 1. Run, test, build
 
-All commands run from `web/`. Requires Node.js ≥ 22.12 (developed on 26.14 LTS).
+All commands run from `web/`. Requires Node.js ≥ 22.12 (CI and Cloudflare use 22.16.0).
 
 | Task | Command |
 |---|---|
@@ -19,10 +19,20 @@ All commands run from `web/`. Requires Node.js ≥ 22.12 (developed on 26.14 LTS
 | Preview the production build | `npm run preview` → http://localhost:4173 |
 | Regenerate screenshots | `npm run screenshots` → `docs/screenshots/stage-2/` |
 
-**Cloudflare Pages settings (for the deployment stage, not yet created):** root directory `web`,
-build command `npm run build`, output directory `dist`, Node version from `web/.node-version`
-(22.16.0). No environment variables are needed yet. No `404.html` is shipped, so Pages serves
-`index.html` for unknown paths (SPA mode); verify this on the live URL.
+| Smoke-test a deployed site | `BASE_URL=<url> npx playwright test --grep-invert @screenshots` (PowerShell: `$env:BASE_URL='<url>'; npx playwright test --grep-invert "@screenshots"`) |
+
+## Deployment (Stage 3, live)
+
+- **Public URL:** https://aeropulse-analytics.pages.dev (Cloudflare Pages, free plan, no custom domain).
+- **Cloudflare Pages settings:** production branch `main`, framework preset none, root directory
+  `web`, build command `npm run build`, output directory `dist`, environment variable
+  `NODE_VERSION=22.16.0` (set explicitly, because Cloudflare's docs do not say whether
+  `.node-version` is read from the root directory). Cloudflare Web Analytics is not enabled.
+- **Client-side routes:** no `404.html` is shipped, so Pages serves `index.html` for every unknown
+  path (verified on the live site: direct loads of `/book/fare`, `/about` and others return 200).
+  Unknown URLs therefore return HTTP 200 with the app's "Page not found" view.
+- **CI:** `.github/workflows/ci.yml` runs `npm ci`, type check, Vitest, Playwright and the build
+  on Node 22.16.0 (from `web/.node-version`) for every push to `main` and every pull request.
 
 ## 2. Structure
 

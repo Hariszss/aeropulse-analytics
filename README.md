@@ -2,63 +2,142 @@
 
 **Airline Digital Analytics & Experimentation Platform**
 
-A booking simulation for **AeroPulse Air, a fictional European airline**, built to demonstrate
-the digital analytics lifecycle with real industry tools: tracking design, Google Tag Manager,
-Google Analytics 4, BigQuery, SQL, Looker Studio, data quality validation and A/B testing.
+[![CI](https://github.com/Hariszss/aeropulse-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/Hariszss/aeropulse-analytics/actions/workflows/ci.yml)
+
+**Live demo: https://aeropulse-analytics.pages.dev**
+
+An interactive booking simulation for **AeroPulse Air, a fictional European airline**, built as
+the foundation for an end-to-end digital analytics portfolio: customer journey analysis, event
+tracking and validation, data quality, commercial reporting and statistical A/B testing.
 
 > **Independent educational portfolio project.** AeroPulse Air is fictional and not affiliated
-> with any airline. All flights, prices and bookings are simulated; no reservation or payment is
-> possible. Analytical results will be labelled `demo_live` (real interactions with this demo) or
-> `synthetic` (generated data), and the two are never mixed.
+> with any airline. All flights, schedules, prices and bookings are simulated. No reservation or
+> payment is possible, and "revenue" in this project is never real airline revenue.
 
-## Status
+## Business objectives
 
-| Component | Status |
+Airline e-commerce teams need to know where customers drop out of the booking funnel, whether
+their tracking data can be trusted, and whether interface changes really improve conversion. This
+project recreates that environment with industry tools so each question can be answered
+end to end:
+
+1. Booking funnel and customer journey analysis
+2. Conversion by device, route and acquisition channel
+3. Technical event tracking and validation
+4. Detection of missing, duplicate and inconsistent events
+5. A/B testing of a fare-selection improvement
+6. Marketing and simulated commercial reporting
+
+Details: [business requirements](docs/business_requirements.md) and [KPI dictionary](docs/kpi_dictionary.md).
+
+## Current status
+
+| Capability | Status |
 |---|---|
-| Requirements, KPIs, architecture | Done (Stage 1) |
-| Booking simulation (React, TypeScript, Vite) | Implemented and tested locally (Stage 2) |
-| Public deployment (Cloudflare Pages) and CI | Not started |
-| Tracking layer, consent, event inspector | Not started |
-| GTM / GA4 / BigQuery export | Not started |
-| Synthetic data, SQL, data quality | Not started |
-| A/B test analysis | Not started |
-| Looker Studio dashboards | Not started |
+| Booking simulation: search, one-way/return, fares, baggage, checkout, confirmation | **Live** |
+| Unit, end-to-end, keyboard and accessibility (axe-core) tests | **Live in CI** |
+| Public deployment on Cloudflare Pages (free plan) | **Live** |
+| JavaScript data layer, consent banner, event inspector | Planned |
+| Google Tag Manager and Google Analytics 4 | Planned (not implemented) |
+| BigQuery export, SQL models, data quality checks | Planned (not implemented) |
+| Looker Studio dashboards | Planned (not implemented) |
+| A/B test analysis | Planned (not implemented) |
 
-The app currently sends **no data to any analytics service**.
+The website currently sends **no data to any analytics service**. Nothing above marked "Planned"
+exists yet.
+
+## Screenshots
+
+| Search | Flight results |
+|---|---|
+| ![Flight search](docs/screenshots/stage-2/desktop-01-home-search.png) | ![Flight results](docs/screenshots/stage-2/desktop-02-results-outbound.png) |
+| **Fare selection** | **Checkout** |
+| ![Fare selection](docs/screenshots/stage-2/desktop-03-fare-selection.png) | ![Checkout](docs/screenshots/stage-2/desktop-05-checkout.png) |
+
+Mobile views and the remaining steps: [docs/screenshots/stage-2](docs/screenshots/stage-2/).
+
+## Technology
+
+| Layer | Tools |
+|---|---|
+| Booking application | React 19, TypeScript, Vite, React Router, plain CSS |
+| Testing | Vitest (unit), Playwright (end-to-end, desktop + mobile), axe-core (WCAG 2.1 A/AA) |
+| CI/CD | GitHub Actions; Cloudflare Pages (static hosting, free plan) |
+| Planned analytics stack | JavaScript data layer, Google Tag Manager, Google Analytics 4, BigQuery (sandbox), SQL, Looker Studio, Python |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  GH["GitHub repository"] --> CI["GitHub Actions: type check, unit, e2e, build"]
+  GH --> CF["Cloudflare Pages build (Node 22.16.0)"]
+  CF --> APP["Static React app on pages.dev"]
+  APP -. planned .-> DL["dataLayer"]
+  DL -. planned .-> GTM["GTM"]
+  GTM -. planned .-> GA4["GA4"]
+  GA4 -. planned .-> BQ["BigQuery"]
+  BQ -. planned .-> LS["Looker Studio"]
+```
+
+- No backend and no database: flights and prices are generated in the browser from a seed, so the
+  same search always gives the same results.
+- Business logic (pricing, validation, booking state) is plain TypeScript, separate from the
+  React UI, and covered by unit tests.
+- Booking state is kept only in `sessionStorage`; there are no personal-data fields at all.
+
+More: [system architecture](docs/system_architecture.md), [booking application](docs/booking_application.md),
+[technical decisions](docs/technical_decisions.md).
 
 ## Run locally
 
-Requires Node.js ≥ 22.12.
+Requires Node.js ≥ 22.12 (CI and Cloudflare use 22.16.0).
 
 ```bash
 cd web
 npm ci
-npm run dev          # http://localhost:5173
-npm test             # unit tests (Vitest)
-npm run e2e:install  # once: Playwright's Chromium
-npm run e2e          # end-to-end tests, desktop + mobile (Playwright)
-npm run build        # production build → web/dist
+npm run dev           # http://localhost:5173
 ```
 
-Details, pricing rules and scheduling assumptions: [docs/booking_application.md](docs/booking_application.md).
-Screenshots: [docs/screenshots/stage-2/](docs/screenshots/stage-2/).
+## Tests
+
+```bash
+cd web
+npm run typecheck     # TypeScript
+npm test              # Vitest unit tests
+npm run e2e:install   # once: Playwright's Chromium
+npm run e2e           # Playwright against a local production build (desktop + mobile)
+npm run build         # production build → web/dist
+```
+
+Smoke-test the deployed site with the same suite (no local server is started):
+
+```bash
+BASE_URL=https://aeropulse-analytics.pages.dev npx playwright test --grep-invert @screenshots
+```
+
+## Limitations
+
+- Simulation only: Economy, nonstop flights, ten airports, fictional prices in EUR.
+- No backend, so bookings cannot be reconciled against an authoritative transaction record.
+- Unknown URLs show the app's "Page not found" page with HTTP status 200 (static single-page
+  hosting).
+- Analytics capabilities are planned and listed above as such.
+
+## Roadmap
+
+Next stages: tracking layer (data layer, consent, event inspector) → GTM and GA4 → BigQuery and
+SQL → synthetic data and data quality → A/B test analysis → dashboards.
+See the [project roadmap](docs/project_roadmap.md) and [acceptance criteria](docs/acceptance_criteria.md).
 
 ## Documentation
 
 | Document | Content |
 |---|---|
-| [Booking application](docs/booking_application.md) | Commands, structure, pricing, state, tracking interaction points |
-| [Business requirements](docs/business_requirements.md) | Use cases, stakeholders, MVP functional requirements |
-| [KPI dictionary](docs/kpi_dictionary.md) | Exact KPI formulas, levels and assumptions |
-| [System architecture](docs/system_architecture.md) | Diagram, components, data flows, free-tier verification, fallbacks |
+| [Booking application](docs/booking_application.md) | Commands, deployment settings, pricing, state, tracking interaction points |
+| [Business requirements](docs/business_requirements.md) | Use cases, stakeholders, functional requirements |
+| [KPI dictionary](docs/kpi_dictionary.md) | KPI formulas, levels and assumptions |
+| [System architecture](docs/system_architecture.md) | Components, data flows, free-tier checks, fallbacks |
 | [Technical decisions](docs/technical_decisions.md) | Decision records |
-| [Privacy and data governance](docs/privacy_and_data_governance.md) | Consent, PII, data separation, retention |
-| [Project roadmap](docs/project_roadmap.md) | Stages, estimates, post-MVP backlog |
-| [Acceptance criteria](docs/acceptance_criteria.md) | Testable criteria for every stage |
-
-## Constraints
-
-- Zero cost: free tiers only, no billing accounts or paid APIs.
-- No backend: a static app.
-- No personal data collected; analytics only after consent (from the tracking stage).
-- No fabricated results: every reported number comes from a real, reproducible run.
+| [Privacy and data governance](docs/privacy_and_data_governance.md) | Consent, PII, data separation |
+| [Project roadmap](docs/project_roadmap.md) | Stages and estimates |
+| [Acceptance criteria](docs/acceptance_criteria.md) | Testable criteria per stage |

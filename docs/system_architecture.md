@@ -121,7 +121,7 @@ The event inspector shows tier 1 only, and says so.
 
 | Service | Finding | Status | Source |
 |---|---|---|---|
-| Cloudflare Pages | Free plan: 500 builds/month, 1 concurrent build, 20-minute build timeout, 20,000 files, unlimited bandwidth and requests | Verified (official docs) | [Pages limits](https://developers.cloudflare.com/pages/platform/limits) |
+| Cloudflare Pages | **In use (Stage 3)**, no payment method. Free plan: 500 builds/month, 1 concurrent build, 20-minute build timeout, 20,000 files, unlimited bandwidth and requests | Verified (official docs) | [Pages limits](https://developers.cloudflare.com/pages/platform/limits) |
 | GitHub Actions | Standard GitHub-hosted runners are free and unlimited for **public** repositories. Private repos on GitHub Free get 2,000 minutes/month. | Verified (official docs) | [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), [billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
 | GA4 → BigQuery sandbox | Export to a sandbox project is allowed without billing. Daily export is capped at 1M events/day for standard properties (far above demo volume). | Verified (official docs) | [GA4 BigQuery Export](https://support.google.com/analytics/answer/9358801), [setup](https://support.google.com/analytics/answer/9823238) |
 | BigQuery sandbox expiry | Tables, views and partitions expire after **60 days** | Verified (official docs) | [Sandbox](https://docs.cloud.google.com/bigquery/docs/sandbox) |
