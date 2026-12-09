@@ -16,7 +16,7 @@ export function Layout() {
       </div>
       <header className="site-header">
         <div className="container site-header__inner">
-          <Link to="/" className="site-header__brand" aria-label="AeroPulse Air home">
+          <Link to="/" className="site-header__brand">
             <Logo />
           </Link>
           <nav aria-label="Main">

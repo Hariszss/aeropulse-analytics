@@ -14,7 +14,7 @@ All commands run from `web/`. Requires Node.js ≥ 22.12 (developed on 26.14 LTS
 | Type check | `npm run typecheck` |
 | Unit tests (Vitest) | `npm test` |
 | Install Playwright's Chromium (once) | `npm run e2e:install` |
-| End-to-end tests (desktop + mobile Chromium) | `npm run e2e` (builds and serves on http://localhost:4173) |
+| End-to-end tests (desktop + mobile Chromium), including a keyboard-only journey and an axe-core WCAG 2.1 A/AA scan | `npm run e2e` (builds and serves on http://localhost:4173) |
 | Production build | `npm run build` → `web/dist/` |
 | Preview the production build | `npm run preview` → http://localhost:4173 |
 | Regenerate screenshots | `npm run screenshots` → `docs/screenshots/stage-2/` |

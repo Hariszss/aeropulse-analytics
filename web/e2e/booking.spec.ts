@@ -155,7 +155,7 @@ test('navigating back and forth never double-charges', async ({ page }) => {
   await expect(page.getByRole('group', { name: 'Extra checked bags for Passenger 1' })).toContainText('1');
   await page.goBack();
   await expect(page).toHaveURL(/\/book\/fare$/);
-  await page.getByRole('button', { name: 'Select Economy Standard' }).click();
+  await page.getByRole('button', { name: /^Selected? Economy Standard$/ }).click();
   await page.getByRole('button', { name: 'Continue to checkout' }).click();
   expect((await priceLines(page)).total).toBe(total);
 

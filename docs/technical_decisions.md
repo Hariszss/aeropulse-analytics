@@ -131,8 +131,9 @@ Owner approvals at the start of Stage 2: EUR, the "AeroPulse Air" brand, Basic C
 ### TD-14 Public repository
 - **Decision:** the GitHub repository will be public, which also gives unlimited CI minutes.
 - **Before publishing:** scan for secrets and private data (done in Stage 2: none in the files;
-  no file contains a local user path). Git commit metadata contains the author's
-  name and email, so a GitHub no-reply email should be decided before the first push.
+  no file contains a local user path). Commits use the owner's GitHub no-reply
+  email (local repository config; history rewritten before any push). Earlier versions of
+  the project instructions in the first two commits still contain a local Windows path (owner decision pending).
 
 ### TD-15 Line endings
 - **Decision:** `.gitattributes` with `* text=auto eol=lf`; images marked binary.

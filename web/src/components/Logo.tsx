@@ -21,7 +21,7 @@ export function Logo() {
     <span className="logo">
       <LogoMark />
       <span className="logo__text">
-        AeroPulse<span className="logo__air">Air</span>
+        AeroPulse <span className="logo__air">Air</span>
       </span>
     </span>
   );

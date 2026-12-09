@@ -60,7 +60,7 @@ export function FareSelector({ options, selected, onSelect }: Props) {
               className={`button ${isSelected ? 'button--secondary' : 'button--primary'} fare-card__button`}
               onClick={() => onSelect(fare.id)}
               aria-pressed={isSelected}
-              aria-label={`Select ${fare.name}`}
+              aria-label={`${isSelected ? 'Selected' : 'Select'} ${fare.name}`}
             >
               {isSelected ? 'Selected' : 'Select'}
             </button>
