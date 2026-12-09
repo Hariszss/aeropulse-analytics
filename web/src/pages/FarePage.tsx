@@ -18,7 +18,6 @@ export function FarePage() {
   }));
 
   function choose(fare: FareFamily) {
-    // Stage 3 interaction point: fare selected.
     dispatch({ type: 'fareSelected', fare });
     navigate(STEP_PATHS.extras);
   }

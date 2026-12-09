@@ -65,9 +65,9 @@ flowchart LR
 | Component | Technology | Responsibility | MVP |
 |---|---|---|---|
 | Booking simulation | React, TypeScript, Vite | Journey FR-01…FR-07, deterministic flight data | Yes |
-| Tracking layer | TypeScript module + `window.dataLayer` | Pushes spec events with `event_id`, `event_seq`, `demo_session_id`, `data_origin='demo_live'`, `traffic_type` | Yes |
+| Tracking layer | TypeScript module + `window.dataLayer` (implemented, Stage 4; see tracking_implementation.md) | Validates against the plan, then pushes spec events with `event_id`, `event_seq`, `demo_session_id`, `data_origin='demo_live'`, `traffic_type` | Yes |
 | Consent | Custom banner + Google Consent Mode (Basic) | Default denied. GA4 fires only after consent. | Yes |
-| Event inspector | React panel | Shows locally generated events, labelled as not verified | Yes |
+| Event inspector | React panel (Analytics page) | Shows locally generated events with schema and dataLayer status; GA4 receipt and BigQuery export shown as not connected/not verified. Implemented (Stage 4). | Yes |
 | Experiment | TypeScript module | Deterministic 50/50 assignment for consented users; `experiment_exposure` event | Yes |
 | Tag management | Google Tag Manager (web) | GA4 configuration and event tags, consent checks. Container exported to `tracking/gtm/`. | Yes |
 | Analytics | Google Analytics 4 | Collection, DebugView, Realtime | Yes |
@@ -84,7 +84,7 @@ flowchart LR
 ```text
 web/                 React + Vite app (src/, unit tests)
 web/e2e/             Playwright tests (inside the web package, one package.json)
-tracking/            tracking_plan.json, GTM container export
+tracking/            tracking_plan.json, fixtures/ (invalid events), GTM container export (Stage 5)
 analytics/           Python: synthetic/, quality/, stats/, tests/
 sql/                 models/, quality/
 docs/                documentation
@@ -135,7 +135,7 @@ The event inspector shows tier 1 only, and says so.
 **Export delays:** GA4 daily export tables usually appear the day after collection, and late
 events can update a table for up to about 72 hours. Same-day verification therefore uses GA4
 DebugView or Realtime, not BigQuery. The export starts from the day the link is created and does
-not backfill history. **The BigQuery link should be created as early as possible** (Stage 4) so
+not backfill history. **The BigQuery link should be created as early as possible** (Stage 5) so
 data accumulates. Because tables expire after 60 days, live data in BigQuery is a rolling 60-day
 window.
 

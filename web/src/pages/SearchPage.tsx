@@ -14,6 +14,8 @@ import {
   type SearchField,
   type TripType,
 } from '../domain/search';
+import { searchErrorEvent } from '../analytics/bookingEvents';
+import { tracker, usePageView } from '../analytics/runtime';
 import { useBooking } from '../state/BookingContext';
 
 const passengerOptions = Array.from({ length: MAX_PASSENGERS - MIN_PASSENGERS + 1 }, (_, i) => MIN_PASSENGERS + i);
@@ -33,9 +35,7 @@ export function SearchPage() {
   const [errors, setErrors] = useState<SearchError[]>([]);
   const summaryRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    document.title = 'Book a flight · AeroPulse Air (demo)';
-  }, []);
+  usePageView('Book a flight');
 
   useEffect(() => {
     if (errors.length) summaryRef.current?.focus();
@@ -56,8 +56,10 @@ export function SearchPage() {
     };
     const found = validateSearch(criteria, today);
     setErrors(found);
-    // Stage 3 interaction point: search submitted (valid) or search validation failed (error codes).
-    if (found.length > 0) return;
+    if (found.length > 0) {
+      tracker.track(searchErrorEvent(criteria, found));
+      return;
+    }
     dispatch({ type: 'searchSubmitted', search: criteria, searchId: crypto.randomUUID() });
     navigate(STEP_PATHS.outbound);
   }

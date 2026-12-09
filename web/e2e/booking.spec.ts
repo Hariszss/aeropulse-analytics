@@ -174,7 +174,10 @@ test('analytics and about pages explain the project honestly', async ({ page }) 
   await page.goto('/');
   await page.getByRole('link', { name: 'Analytics' }).click();
   await expect(page.getByRole('heading', { name: 'Analytics', level: 1 })).toBeVisible();
-  await expect(page.getByText('Not implemented yet.')).toBeVisible();
+  // The inspector only claims what the browser can verify: GA4 and BigQuery are not connected yet.
+  const pipeline = page.getByRole('list', { name: 'Tracking pipeline status' });
+  await expect(pipeline.getByRole('listitem').filter({ hasText: 'Received by GA4' })).toContainText('Not verified');
+  await expect(pipeline.getByRole('listitem').filter({ hasText: 'Exported to BigQuery' })).toContainText('Not connected');
 
   await page.getByRole('link', { name: 'About this project' }).first().click();
   await expect(page.getByRole('heading', { name: 'About this project', level: 1 })).toBeVisible();

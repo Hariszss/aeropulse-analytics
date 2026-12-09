@@ -137,7 +137,7 @@ How E_expected is determined independently depends on the context:
 | Bookings | Transaction | \|T_S\| |
 | Simulated revenue | Transaction | Σ_{t∈T_S} value_t |
 | User conversion rate | User | users with ≥1 transaction in T_S ÷ users with ≥1 session in S |
-| Baggage attach rate | Transaction | transactions with ≥1 checked bag ÷ \|T_S\| |
+| Baggage attach rate | Transaction | transactions with ≥1 **extra** checked bag (baggage item in `purchase`) ÷ \|T_S\| |
 | Funnel step rate (k→k+1) | Session | sessions reaching step k+1 after step k ÷ sessions reaching step k |
 | Simulated ROAS | Channel | simulated revenue ÷ simulated spend. **Synthetic only.** |
 

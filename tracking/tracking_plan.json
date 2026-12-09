@@ -1,0 +1,482 @@
+{
+  "plan_version": "1.0.0",
+  "description": "AeroPulse Air tracking plan: the single source of truth for every dataLayer event. The web app validates each event against this file before pushing it, and the tests use it as the expected-event spec. Field types: string, integer, number, boolean, money (EUR, >= 0, at most 2 decimals), date (YYYY-MM-DD), uuid, timestamp (ISO 8601 UTC).",
+  "currency": "EUR",
+  "conventions": {
+    "money": "Decimal EUR in the dataLayer (e.g. 216.49). The app calculates in integer cents and converts only when building the event.",
+    "item_price": "Price of ONE unit of the item, taxes and charges included. A flight item is one passenger on one flight segment (fare + fare-family surcharge + taxes); quantity = passengers. The baggage item is one extra 23 kg bag on every flight of the booking (EUR 32 x segments); quantity = number of bags.",
+    "value": "ecommerce.value = sum(price x quantity) over the event's items. For begin_checkout and purchase this equals the booking total shown on screen; nothing is added on top, so nothing is counted twice.",
+    "tax": "purchase.ecommerce.tax = taxes and charges for the whole booking. It is already INCLUDED in value (informational, never added).",
+    "transaction_id": "The simulated booking reference shown on the confirmation page. One purchase per transaction_id.",
+    "trip_type": "one_way or return. A return booking has two flight items (outbound and inbound).",
+    "reset_push": "Before every event the app pushes {ecommerce: null, event_params: null} so values from an earlier event can never leak into the next one (GTM merges pushes into one data model).",
+    "consent": "Events are pushed to window.dataLayer only after the visitor accepts analytics. Before that, and after a rejection or withdrawal, nothing is pushed and nothing is pushed retroactively."
+  },
+  "envelope": {
+    "event": { "type": "string", "required": true },
+    "event_id": { "type": "uuid", "required": true, "description": "Random per event; used to detect duplicates." },
+    "event_seq": { "type": "integer", "required": true, "min": 1, "description": "1, 2, 3... within one demo session (one browser tab after consent). A gap means an event was lost or blocked after leaving the app." },
+    "demo_session_id": { "type": "uuid", "required": true, "description": "Pseudonymous, random, created only after consent, kept in sessionStorage, deleted on withdrawal." },
+    "event_timestamp": { "type": "timestamp", "required": true },
+    "data_origin": { "type": "string", "required": true, "enum": ["demo_live"], "description": "Synthetic data never passes through this pipeline." },
+    "traffic_type": { "type": "string", "required": true, "enum": ["external", "internal", "qa"], "description": "qa = automated browser (Playwright), internal = localhost, external = everyone else. Reports exclude internal and qa." },
+    "tracking_plan_version": { "type": "string", "required": true, "enum": ["1.0.0"] },
+    "page_type": {
+      "type": "string",
+      "required": true,
+      "enum": ["search", "flight_results_outbound", "flight_results_return", "fare_selection", "extras", "checkout", "confirmation", "analytics", "about", "not_found"]
+    }
+  },
+  "item_schemas": {
+    "flight_list": {
+      "item_id": { "type": "string", "required": true, "pattern": "^AP\\d{4}-\\d{4}-\\d{2}-\\d{2}$", "description": "Flight number + departure date." },
+      "item_name": { "type": "string", "required": true, "pattern": "^[A-Z]{3}-[A-Z]{3}$" },
+      "item_brand": { "type": "string", "required": true, "enum": ["AeroPulse Air"] },
+      "item_category": { "type": "string", "required": true, "enum": ["flight"] },
+      "item_category2": { "type": "string", "required": true, "enum": ["outbound", "inbound"] },
+      "price": { "type": "money", "required": true, "description": "Lowest price per passenger (Economy Light, taxes included)." },
+      "index": { "type": "integer", "required": true, "min": 1, "description": "Position in the displayed list, starting at 1." }
+    },
+    "flight_cart": {
+      "item_id": { "type": "string", "required": true, "pattern": "^AP\\d{4}-\\d{4}-\\d{2}-\\d{2}$" },
+      "item_name": { "type": "string", "required": true, "pattern": "^[A-Z]{3}-[A-Z]{3}$" },
+      "item_brand": { "type": "string", "required": true, "enum": ["AeroPulse Air"] },
+      "item_category": { "type": "string", "required": true, "enum": ["flight"] },
+      "item_category2": { "type": "string", "required": true, "enum": ["outbound", "inbound"] },
+      "item_variant": { "type": "string", "required": true, "enum": ["light", "standard", "flex"], "description": "Fare family." },
+      "price": { "type": "money", "required": true, "description": "Per passenger for this segment: base fare + fare surcharge + taxes." },
+      "quantity": { "type": "integer", "required": true, "min": 1, "max": 6, "description": "Number of passengers." }
+    },
+    "baggage": {
+      "item_id": { "type": "string", "required": true, "enum": ["extra_bag_23kg"] },
+      "item_name": { "type": "string", "required": true, "enum": ["Extra checked bag (23 kg)"] },
+      "item_brand": { "type": "string", "required": true, "enum": ["AeroPulse Air"] },
+      "item_category": { "type": "string", "required": true, "enum": ["ancillary"] },
+      "item_category2": { "type": "string", "required": true, "enum": ["baggage"] },
+      "price": { "type": "money", "required": true, "description": "One bag on every flight of the booking: EUR 32.00 x segments." },
+      "quantity": { "type": "integer", "required": true, "min": 1, "max": 12 }
+    }
+  },
+  "events": {
+    "page_view": {
+      "status": "implemented",
+      "ga4": "automatically collected event name; sent by GTM on each route change because this is a single-page app",
+      "purpose": "Counts views of each step and page, the basis for step-level funnel views and the session denominator.",
+      "trigger": "A page or booking step is displayed after a navigation, a refresh or back/forward navigation. Not fired for routes that immediately redirect.",
+      "frequency": "Once per history entry displayed. Re-renders do not fire it again.",
+      "kpis": ["Funnel step reach", "Sessions"],
+      "params": {
+        "page_path": { "type": "string", "required": true, "pattern": "^/", "max_length": 100 },
+        "page_title": { "type": "string", "required": true, "max_length": 100 }
+      },
+      "example": {
+        "event": "page_view",
+        "event_id": "e0000000-0000-4000-8000-000000000001",
+        "event_seq": 1,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:00:00.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "search",
+        "event_params": { "page_path": "/", "page_title": "Book a flight · AeroPulse Air (demo)" }
+      }
+    },
+    "search": {
+      "status": "implemented",
+      "ga4": "recommended (search)",
+      "purpose": "Start of the booking funnel. Shows demand by route, trip type, party size and booking window.",
+      "trigger": "The search form is submitted and passes validation.",
+      "frequency": "Once per valid submit. Each submit gets a new search_id that ties the later funnel events together.",
+      "kpis": ["Search-to-selection rate", "Session conversion rate (funnel entry)"],
+      "params": {
+        "search_id": { "type": "uuid", "required": true },
+        "search_term": { "type": "string", "required": true, "pattern": "^[A-Z]{3}-[A-Z]{3}$", "description": "Route, e.g. AMS-ATH (GA4's standard search parameter)." },
+        "trip_type": { "type": "string", "required": true, "enum": ["one_way", "return"] },
+        "origin": { "type": "string", "required": true, "enum": ["AMS", "ATH", "BCN", "BER", "CDG", "FCO", "LHR", "LIS", "SKG", "ZRH"] },
+        "destination": { "type": "string", "required": true, "enum": ["AMS", "ATH", "BCN", "BER", "CDG", "FCO", "LHR", "LIS", "SKG", "ZRH"] },
+        "departure_date": { "type": "date", "required": true },
+        "return_date": { "type": "date", "required": false, "description": "Present only when trip_type = return." },
+        "passengers": { "type": "integer", "required": true, "min": 1, "max": 6 },
+        "cabin_class": { "type": "string", "required": true, "enum": ["economy"] },
+        "days_to_departure": { "type": "integer", "required": true, "min": 0, "max": 330 }
+      },
+      "example": {
+        "event": "search",
+        "event_id": "e0000000-0000-4000-8000-000000000002",
+        "event_seq": 2,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:00:20.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "search",
+        "event_params": {
+          "search_id": "5e000000-0000-4000-8000-000000000001",
+          "search_term": "AMS-ATH",
+          "trip_type": "return",
+          "origin": "AMS",
+          "destination": "ATH",
+          "departure_date": "2026-12-23",
+          "return_date": "2026-12-30",
+          "passengers": 2,
+          "cabin_class": "economy",
+          "days_to_departure": 14
+        }
+      }
+    },
+    "search_validation_error": {
+      "status": "implemented",
+      "ga4": "custom (no recommended event for form errors)",
+      "purpose": "Finds search-form friction: which rules visitors break and how often searches fail before results.",
+      "trigger": "The search form is submitted and fails validation. No search_id is created.",
+      "frequency": "Once per failed submit.",
+      "kpis": ["Search error rate"],
+      "params": {
+        "error_codes": { "type": "string", "required": true, "pattern": "^[a-z_]+(,[a-z_]+)*$", "max_length": 100, "description": "Comma-separated validation codes, e.g. same_airport,return_not_after_departure." },
+        "error_count": { "type": "integer", "required": true, "min": 1 },
+        "trip_type": { "type": "string", "required": true, "enum": ["one_way", "return"] }
+      },
+      "example": {
+        "event": "search_validation_error",
+        "event_id": "e0000000-0000-4000-8000-000000000003",
+        "event_seq": 3,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:00:10.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "search",
+        "event_params": { "error_codes": "same_airport", "error_count": 1, "trip_type": "one_way" }
+      }
+    },
+    "view_item_list": {
+      "status": "implemented",
+      "ga4": "recommended e-commerce (view_item_list)",
+      "purpose": "Confirms results were shown (searches with zero results stand out) and gives list prices and positions.",
+      "trigger": "Flight results finish loading for one leg (outbound or return).",
+      "frequency": "Once per results page view. Sorting does not fire it again.",
+      "kpis": ["Search-to-selection rate (denominator check)", "Zero-result rate"],
+      "params": {
+        "search_id": { "type": "uuid", "required": true },
+        "leg": { "type": "string", "required": true, "enum": ["outbound", "inbound"] },
+        "results_count": { "type": "integer", "required": true, "min": 0 }
+      },
+      "ecommerce": {
+        "fields": {
+          "item_list_id": { "type": "string", "required": true, "enum": ["flights_outbound", "flights_inbound"] },
+          "item_list_name": { "type": "string", "required": true, "enum": ["Outbound flights", "Return flights"] },
+          "currency": { "type": "string", "required": true, "enum": ["EUR"] }
+        },
+        "item_schemas": ["flight_list"],
+        "min_items": 0,
+        "max_items": 20
+      },
+      "example": {
+        "event": "view_item_list",
+        "event_id": "e0000000-0000-4000-8000-000000000004",
+        "event_seq": 4,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:00:21.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "flight_results_outbound",
+        "event_params": { "search_id": "5e000000-0000-4000-8000-000000000001", "leg": "outbound", "results_count": 2 },
+        "ecommerce": {
+          "item_list_id": "flights_outbound",
+          "item_list_name": "Outbound flights",
+          "currency": "EUR",
+          "items": [
+            { "item_id": "AP8092-2026-12-23", "item_name": "AMS-ATH", "item_brand": "AeroPulse Air", "item_category": "flight", "item_category2": "outbound", "price": 181.49, "index": 1 },
+            { "item_id": "AP8094-2026-12-23", "item_name": "AMS-ATH", "item_brand": "AeroPulse Air", "item_category": "flight", "item_category2": "outbound", "price": 180.49, "index": 2 }
+          ]
+        }
+      }
+    },
+    "select_item": {
+      "status": "implemented",
+      "ga4": "recommended e-commerce (select_item)",
+      "purpose": "Flight chosen from the list: search-to-selection conversion, and which positions and prices win.",
+      "trigger": "The visitor selects a flight and the selection differs from the one already stored for that leg.",
+      "frequency": "Once per changed selection. Re-selecting the same flight after going back does not fire again.",
+      "kpis": ["Search-to-selection rate"],
+      "params": {
+        "search_id": { "type": "uuid", "required": true },
+        "leg": { "type": "string", "required": true, "enum": ["outbound", "inbound"] }
+      },
+      "ecommerce": {
+        "fields": {
+          "item_list_id": { "type": "string", "required": true, "enum": ["flights_outbound", "flights_inbound"] },
+          "item_list_name": { "type": "string", "required": true, "enum": ["Outbound flights", "Return flights"] },
+          "currency": { "type": "string", "required": true, "enum": ["EUR"] }
+        },
+        "item_schemas": ["flight_list"],
+        "min_items": 1,
+        "max_items": 1
+      },
+      "example": {
+        "event": "select_item",
+        "event_id": "e0000000-0000-4000-8000-000000000005",
+        "event_seq": 5,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:00:30.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "flight_results_outbound",
+        "event_params": { "search_id": "5e000000-0000-4000-8000-000000000001", "leg": "outbound" },
+        "ecommerce": {
+          "item_list_id": "flights_outbound",
+          "item_list_name": "Outbound flights",
+          "currency": "EUR",
+          "items": [
+            { "item_id": "AP8092-2026-12-23", "item_name": "AMS-ATH", "item_brand": "AeroPulse Air", "item_category": "flight", "item_category2": "outbound", "price": 181.49, "index": 1 }
+          ]
+        }
+      }
+    },
+    "select_fare": {
+      "status": "implemented",
+      "ga4": "custom (GA4 has no event for choosing a fare family; the fare is also sent as item_variant in checkout and purchase)",
+      "purpose": "Fare-family mix and upsell analysis. This is the outcome event for the planned fare-layout A/B test.",
+      "trigger": "The visitor chooses a fare family that differs from the stored one.",
+      "frequency": "Once per changed fare.",
+      "kpis": ["Fare mix", "Experiment primary metric (planned)"],
+      "params": {
+        "search_id": { "type": "uuid", "required": true },
+        "fare_family": { "type": "string", "required": true, "enum": ["light", "standard", "flex"] },
+        "previous_fare_family": { "type": "string", "required": true, "enum": ["none", "light", "standard", "flex"] },
+        "price_per_passenger": { "type": "money", "required": true, "description": "All flights of the booking, taxes included." },
+        "passengers": { "type": "integer", "required": true, "min": 1, "max": 6 },
+        "currency": { "type": "string", "required": true, "enum": ["EUR"] }
+      },
+      "example": {
+        "event": "select_fare",
+        "event_id": "e0000000-0000-4000-8000-000000000006",
+        "event_seq": 6,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:00:45.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "fare_selection",
+        "event_params": {
+          "search_id": "5e000000-0000-4000-8000-000000000001",
+          "fare_family": "standard",
+          "previous_fare_family": "none",
+          "price_per_passenger": 428.98,
+          "passengers": 2,
+          "currency": "EUR"
+        }
+      }
+    },
+    "add_to_cart": {
+      "status": "implemented",
+      "ga4": "recommended e-commerce (add_to_cart)",
+      "purpose": "Ancillary (extra bag) uptake and its revenue contribution.",
+      "trigger": "A passenger's extra-bag count goes up. quantity = the increase.",
+      "frequency": "Once per increase. Counts are absolute in the app, so going back and forth never adds bags twice.",
+      "kpis": ["Extra-bag attach rate", "Ancillary revenue (simulated)"],
+      "params": {
+        "search_id": { "type": "uuid", "required": true },
+        "passenger_number": { "type": "integer", "required": true, "min": 1, "max": 6 },
+        "bag_count": { "type": "integer", "required": true, "min": 0, "max": 2, "description": "That passenger's new extra-bag count." }
+      },
+      "ecommerce": {
+        "fields": {
+          "currency": { "type": "string", "required": true, "enum": ["EUR"] },
+          "value": { "type": "money", "required": true }
+        },
+        "item_schemas": ["baggage"],
+        "min_items": 1,
+        "max_items": 1
+      },
+      "example": {
+        "event": "add_to_cart",
+        "event_id": "e0000000-0000-4000-8000-000000000007",
+        "event_seq": 7,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:00:55.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "extras",
+        "event_params": { "search_id": "5e000000-0000-4000-8000-000000000001", "passenger_number": 1, "bag_count": 1 },
+        "ecommerce": {
+          "currency": "EUR",
+          "value": 64.0,
+          "items": [
+            { "item_id": "extra_bag_23kg", "item_name": "Extra checked bag (23 kg)", "item_brand": "AeroPulse Air", "item_category": "ancillary", "item_category2": "baggage", "price": 64.0, "quantity": 1 }
+          ]
+        }
+      }
+    },
+    "remove_from_cart": {
+      "status": "implemented",
+      "ga4": "recommended e-commerce (remove_from_cart)",
+      "purpose": "Shows bags that were added and then removed (price sensitivity at the extras step).",
+      "trigger": "A passenger's extra-bag count goes down. quantity = the decrease.",
+      "frequency": "Once per decrease.",
+      "kpis": ["Extra-bag attach rate"],
+      "params": {
+        "search_id": { "type": "uuid", "required": true },
+        "passenger_number": { "type": "integer", "required": true, "min": 1, "max": 6 },
+        "bag_count": { "type": "integer", "required": true, "min": 0, "max": 2 }
+      },
+      "ecommerce": {
+        "fields": {
+          "currency": { "type": "string", "required": true, "enum": ["EUR"] },
+          "value": { "type": "money", "required": true }
+        },
+        "item_schemas": ["baggage"],
+        "min_items": 1,
+        "max_items": 1
+      },
+      "example": {
+        "event": "remove_from_cart",
+        "event_id": "e0000000-0000-4000-8000-000000000008",
+        "event_seq": 8,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:01:00.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "extras",
+        "event_params": { "search_id": "5e000000-0000-4000-8000-000000000001", "passenger_number": 2, "bag_count": 0 },
+        "ecommerce": {
+          "currency": "EUR",
+          "value": 64.0,
+          "items": [
+            { "item_id": "extra_bag_23kg", "item_name": "Extra checked bag (23 kg)", "item_brand": "AeroPulse Air", "item_category": "ancillary", "item_category2": "baggage", "price": 64.0, "quantity": 1 }
+          ]
+        }
+      }
+    },
+    "begin_checkout": {
+      "status": "implemented",
+      "ga4": "recommended e-commerce (begin_checkout)",
+      "purpose": "Checkout reach: the denominator of checkout abandonment, with the full cart and its value.",
+      "trigger": "The checkout (review) page is displayed with a complete booking.",
+      "frequency": "Once per checkout page view. A refresh is a new view and fires again; purchase does not.",
+      "kpis": ["Checkout abandonment rate"],
+      "params": {
+        "search_id": { "type": "uuid", "required": true },
+        "trip_type": { "type": "string", "required": true, "enum": ["one_way", "return"] },
+        "passengers": { "type": "integer", "required": true, "min": 1, "max": 6 },
+        "fare_family": { "type": "string", "required": true, "enum": ["light", "standard", "flex"] },
+        "extra_bags": { "type": "integer", "required": true, "min": 0, "max": 12 }
+      },
+      "ecommerce": {
+        "fields": {
+          "currency": { "type": "string", "required": true, "enum": ["EUR"] },
+          "value": { "type": "money", "required": true }
+        },
+        "item_schemas": ["flight_cart", "baggage"],
+        "min_items": 1,
+        "max_items": 3
+      },
+      "example": {
+        "event": "begin_checkout",
+        "event_id": "e0000000-0000-4000-8000-000000000009",
+        "event_seq": 9,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:01:05.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "checkout",
+        "event_params": { "search_id": "5e000000-0000-4000-8000-000000000001", "trip_type": "return", "passengers": 2, "fare_family": "standard", "extra_bags": 1 },
+        "ecommerce": {
+          "currency": "EUR",
+          "value": 921.96,
+          "items": [
+            { "item_id": "AP8092-2026-12-23", "item_name": "AMS-ATH", "item_brand": "AeroPulse Air", "item_category": "flight", "item_category2": "outbound", "item_variant": "standard", "price": 216.49, "quantity": 2 },
+            { "item_id": "AP2171-2026-12-30", "item_name": "ATH-AMS", "item_brand": "AeroPulse Air", "item_category": "flight", "item_category2": "inbound", "item_variant": "standard", "price": 212.49, "quantity": 2 },
+            { "item_id": "extra_bag_23kg", "item_name": "Extra checked bag (23 kg)", "item_brand": "AeroPulse Air", "item_category": "ancillary", "item_category2": "baggage", "price": 64.0, "quantity": 1 }
+          ]
+        }
+      }
+    },
+    "purchase": {
+      "status": "implemented",
+      "ga4": "recommended e-commerce (purchase)",
+      "purpose": "Simulated booking completed: conversion rate, average booking value and revenue per session (all simulated, never real revenue).",
+      "trigger": "'Complete demo booking' turns an unconfirmed booking into a confirmed one. Fired from that state change, not from the confirmation page, so refreshing or revisiting the confirmation page never fires it.",
+      "frequency": "Exactly once per transaction_id. Repeated clicks are ignored by the booking logic, and the tracker refuses a second purchase with the same transaction_id.",
+      "kpis": ["Session conversion rate", "Average simulated booking value", "Revenue per session (simulated)"],
+      "params": {
+        "search_id": { "type": "uuid", "required": true },
+        "trip_type": { "type": "string", "required": true, "enum": ["one_way", "return"] },
+        "passengers": { "type": "integer", "required": true, "min": 1, "max": 6 },
+        "fare_family": { "type": "string", "required": true, "enum": ["light", "standard", "flex"] },
+        "extra_bags": { "type": "integer", "required": true, "min": 0, "max": 12 },
+        "is_simulated": { "type": "boolean", "required": true, "enum": [true] }
+      },
+      "ecommerce": {
+        "fields": {
+          "transaction_id": { "type": "string", "required": true, "pattern": "^[A-HJ-NP-Z2-9]{6}$" },
+          "currency": { "type": "string", "required": true, "enum": ["EUR"] },
+          "value": { "type": "money", "required": true },
+          "tax": { "type": "money", "required": true }
+        },
+        "item_schemas": ["flight_cart", "baggage"],
+        "min_items": 1,
+        "max_items": 3
+      },
+      "example": {
+        "event": "purchase",
+        "event_id": "e0000000-0000-4000-8000-000000000010",
+        "event_seq": 10,
+        "demo_session_id": "d0000000-0000-4000-8000-000000000001",
+        "event_timestamp": "2026-12-09T10:01:15.000Z",
+        "data_origin": "demo_live",
+        "traffic_type": "external",
+        "tracking_plan_version": "1.0.0",
+        "page_type": "checkout",
+        "event_params": { "search_id": "5e000000-0000-4000-8000-000000000001", "trip_type": "return", "passengers": 2, "fare_family": "standard", "extra_bags": 1, "is_simulated": true },
+        "ecommerce": {
+          "transaction_id": "S5HGF6",
+          "currency": "EUR",
+          "value": 921.96,
+          "tax": 86.0,
+          "items": [
+            { "item_id": "AP8092-2026-12-23", "item_name": "AMS-ATH", "item_brand": "AeroPulse Air", "item_category": "flight", "item_category2": "outbound", "item_variant": "standard", "price": 216.49, "quantity": 2 },
+            { "item_id": "AP2171-2026-12-30", "item_name": "ATH-AMS", "item_brand": "AeroPulse Air", "item_category": "flight", "item_category2": "inbound", "item_variant": "standard", "price": 212.49, "quantity": 2 },
+            { "item_id": "extra_bag_23kg", "item_name": "Extra checked bag (23 kg)", "item_brand": "AeroPulse Air", "item_category": "ancillary", "item_category2": "baggage", "price": 64.0, "quantity": 1 }
+          ]
+        }
+      }
+    },
+    "experiment_exposure": {
+      "status": "reserved",
+      "ga4": "custom",
+      "purpose": "Reserved for the fare-layout A/B test: records which variant a visitor saw. Not emitted until that stage.",
+      "trigger": "The fare page is displayed with an assigned variant (planned).",
+      "frequency": "Once per experiment per demo session (planned).",
+      "kpis": ["Experiment sample size", "Sample ratio check"],
+      "params": {
+        "experiment_id": { "type": "string", "required": true, "pattern": "^[a-z0-9_]+$" },
+        "variant_id": { "type": "string", "required": true, "enum": ["A", "B"] }
+      }
+    }
+  },
+  "rules": {
+    "value_mismatch": "ecommerce.value must equal sum(price x quantity) of its items (to the cent).",
+    "quantity_mismatch": "In begin_checkout and purchase, every flight item's quantity must equal event_params.passengers.",
+    "trip_type_mismatch": "one_way has 1 flight item, return has 2 (one outbound, one inbound).",
+    "bag_limit": "Baggage quantity cannot exceed 2 x passengers; extra_bags must equal the baggage quantity.",
+    "tax_exceeds_value": "purchase tax cannot exceed value.",
+    "return_date_mismatch": "search.return_date is present if and only if trip_type = return.",
+    "error_count_mismatch": "search_validation_error.error_count must equal the number of codes in error_codes.",
+    "results_count_mismatch": "view_item_list.results_count must equal the number of items.",
+    "unexpected_param": "Any parameter not defined here is an error. This is how stale values leaking from an earlier event are caught."
+  },
+  "sequence_rules": {
+    "duplicate_event_id": "No two events share an event_id.",
+    "duplicate_transaction_id": "No two purchase events share a transaction_id.",
+    "purchase_without_checkout": "A purchase must follow a begin_checkout with the same search_id in the same session.",
+    "funnel_order": "select_item, select_fare, add_to_cart/remove_from_cart, begin_checkout and purchase must follow a search with the same search_id in the same session.",
+    "seq_gap": "event_seq should increase by 1 within a session. A gap shows an event went missing; no gap does NOT prove completeness, because events that were never created leave no trace (see docs/tracking_implementation.md)."
+  }
+}

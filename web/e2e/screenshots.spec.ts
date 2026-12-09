@@ -52,3 +52,32 @@ test.describe('mobile', () => {
     await returnJourney(page, 'mobile-');
   });
 });
+
+const STAGE4_DIR = path.resolve(import.meta.dirname, '../../docs/screenshots/stage-4');
+
+test('@screenshots stage-4 consent banner and event inspector', async ({ page, isMobile }) => {
+  const save = (name: string, fullPage = true) =>
+    page.screenshot({ path: path.join(STAGE4_DIR, `${isMobile ? 'mobile-' : ''}${name}.png`), fullPage });
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Analytics consent' })).toBeVisible();
+  await save('01-consent-banner', false);
+  await page.getByRole('button', { name: 'Accept analytics' }).click();
+  await returnJourneyQuiet(page);
+  await page.getByRole('link', { name: 'See the tracking events this booking created' }).click();
+  await page.locator('[data-event="purchase"]').getByText('Parameters (JSON)').click();
+  await save('02-event-inspector', !isMobile);
+});
+
+async function returnJourneyQuiet(page: Page) {
+  await page.getByRole('radio', { name: 'Return' }).check();
+  await page.getByLabel('Passengers').selectOption('2');
+  await page.getByRole('button', { name: 'Search flights' }).click();
+  await selectFirstFlight(page);
+  await expect(page.getByRole('heading', { name: 'Choose your return flight' })).toBeVisible();
+  await selectFirstFlight(page);
+  await page.getByRole('button', { name: 'Select Economy Standard' }).click();
+  await page.getByRole('button', { name: 'Add a bag for Passenger 2' }).click();
+  await page.getByRole('button', { name: 'Continue to checkout' }).click();
+  await page.getByRole('button', { name: 'Complete demo booking' }).click();
+  await expect(page.getByTestId('booking-reference')).toBeVisible();
+}

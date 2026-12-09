@@ -36,7 +36,7 @@ Two data sources are used, and they are never blended in one metric:
   the journey differ by segment?
 - **Stakeholder:** Product Manager, Booking Flow; Head of E-commerce.
 - **Required data:** Funnel events `search`, `view_item_list`, `select_item`, `select_fare`,
-  `select_baggage`, `begin_checkout`, `add_payment_info`, `purchase`, with session key, timestamp,
+  `add_to_cart`/`remove_from_cart` (baggage), `begin_checkout`, `purchase` (as defined in the tracking plan), with session key, timestamp,
   device category and route.
 - **KPIs:** Step-to-step rates (including the search-to-selection rate), checkout abandonment
   rate, session conversion rate.

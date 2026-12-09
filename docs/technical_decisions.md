@@ -24,6 +24,7 @@ confirmed in the stage named), **Superseded**.
 | TD-17 | Booking state: one reducer, derived prices, sessionStorage only | Accepted |
 | TD-18 | URL route per booking step (React Router), guarded by booking state | Accepted |
 | TD-19 | Build on Node 22 LTS (`.node-version`), develop on Node 22+ | Accepted |
+| TD-20 | Tracking layer: events from state changes, validate before push, consent-gated dataLayer | Accepted (Stage 4) |
 
 Owner approvals at the start of Stage 2: EUR, the "AeroPulse Air" brand, Basic Consent Mode
 (TD-07), the fare-comparison experiment (TD-10), Vitest (TD-12), the static React architecture
@@ -167,3 +168,19 @@ Owner approvals at the start of Stage 2: EUR, the "AeroPulse Air" brand, Basic C
 - **Decision:** `web/.node-version` pins Node 22.16.0 (LTS) for the Cloudflare build; all
   dependencies support Node ≥ 22.12. Local development used Node 26.14.0 LTS (installed in
   Stage 2 with winget).
+
+### TD-20 Tracking layer design (Stage 4)
+- **Decision:**
+  - Booking events are derived from booking **state transitions** (before vs. after each action), not from
+    clicks or renders.
+  - Every event is validated against `tracking_plan.json` before it is pushed.
+  - Events reach `window.dataLayer` only with analytics consent. Without consent they appear only in the
+    in-memory inspector.
+  - A `{ecommerce: null, event_params: null}` reset push precedes each event.
+- **Why:** an ignored action (double click, refresh, revisiting a page) cannot create an event, so purchases
+  cannot be duplicated. Invalid or stale data is caught at the source, and consent is enforced in code,
+  not only in GTM.
+- **Trade-offs:**
+  - Validation code ships to the browser (the plan adds about 25 KB before compression).
+  - A refreshed checkout page sends a second `begin_checkout`, which is standard GA4 behaviour.
+  - GTM is still needed to send anything (Stage 5).

@@ -44,20 +44,27 @@ Scope changed by the owner: CI and deployment moved to the deployment stage (DEP
 | DEP-02 | The Cloudflare Pages production URL serves the app, and deep links work after a refresh | Owner + Manual |
 | DEP-03 | Repository is public only after the secrets and private-data check, with the commit email decision made | Owner |
 
-## Stage 3 — Tracking layer, consent, inspector, experiment
+## Stage 4 — Tracking layer, consent and event inspector (re-scoped)
 
-| ID | Criterion | Verification |
-|---|---|---|
-| S3-01 | `tracking_plan.json` validates against its schema and lists every MVP event with its required parameters | Auto |
-| S3-02 | Scripted journeys generate exactly the expected events in order (event completeness rate = 100% at tier 1) | Auto (Playwright) |
-| S3-03 | Every event has a unique `event_id`, consecutive `event_seq`, `demo_session_id`, `data_origin='demo_live'` | Auto |
-| S3-04 | No PII: dataLayer payloads contain no passenger names or other form free text | Auto (e2e asserts on payloads) |
-| S3-05 | Before consent, no request reaches GA4 domains. After consent is granted, requests are dispatched (tier 2). After it is denied, none are. | Auto (network interception) |
-| S3-06 | Experiment assignment is deterministic per visitor ID, about 50/50 over 10,000 simulated IDs (SRM test p > 0.001), and only for consented users | Auto (unit) |
-| S3-07 | The event inspector lists generated events and shows the "not proof of GA4 receipt" label | Auto (e2e) |
-| S3-08 | CI never sends real GA4 hits | Auto (aborted routes asserted) |
+Results are from the local run on 2026-12-09 (see the Stage 4 report). Experiment assignment, previously listed
+here, moved to the A/B stage.
 
-## Stage 4 — GTM, GA4, BigQuery link
+| ID | Criterion | Verification | Result |
+|---|---|---|---|
+| T4-01 | `tracking/tracking_plan.json` defines every event (purpose, trigger, parameters, types, allowed values, example, KPIs, frequency, GA4 type), and every example passes the validator | Auto (Vitest) | PASS |
+| T4-02 | One-way and return journeys push exactly the expected events in order, each valid against the plan, with no sequence issues | Auto (Playwright, desktop + mobile) | PASS |
+| T4-03 | `begin_checkout` and `purchase` values equal the on-screen total; flight quantity = passengers; bag events carry the right quantity and value | Auto (Vitest, all fares × 1–6 passengers; Playwright) | PASS |
+| T4-04 | Consent is denied by default; rejecting pushes no events and stores no analytics session; the booking still works | Auto (Vitest + Playwright) | PASS |
+| T4-05 | Events from before consent are never pushed later; withdrawal stops pushes and deletes the session | Auto (Vitest + Playwright) | PASS |
+| T4-06 | Exactly one `purchase` per booking: repeated clicks, refresh and back navigation add none | Auto (Vitest + Playwright) | PASS |
+| T4-07 | The 17 invalid event fixtures and 5 invalid sequences are each detected with the expected issue code | Auto (Vitest) | PASS |
+| T4-08 | The inspector lists the same pushed events as `window.dataLayer`, and shows GA4 receipt and BigQuery export as not connected or not verified | Auto (Playwright) | PASS |
+| T4-09 | No request leaves the site during a booking, with or without consent | Auto (Playwright request log) | PASS |
+| T4-10 | Existing booking, keyboard and axe (WCAG A/AA) tests still pass with the consent banner | Auto (Playwright) | PASS |
+
+Later sections keep their original criterion IDs; their headings follow the roadmap stage numbers.
+
+## Stage 5 — GTM, GA4, BigQuery link
 
 | ID | Criterion | Verification |
 |---|---|---|
@@ -68,7 +75,7 @@ Scope changed by the owner: CI and deployment moved to the deployment stage (DEP
 | S4-05 | GA4 → BigQuery daily export link exists in the sandbox project; billing is not enabled | Owner |
 | S4-06 | A first `events_YYYYMMDD` table exists and contains the test events (tier 4) | Owner + SQL result (may be after Stage 4 closes) |
 
-## Stage 5 — Synthetic data
+## Stage 6 — Synthetic data
 
 | ID | Criterion | Verification |
 |---|---|---|
@@ -77,7 +84,7 @@ Scope changed by the owner: CI and deployment moved to the deployment stage (DEP
 | S5-03 | Planted defects (missing, duplicate, out-of-order events) and the planted experiment effect are recorded in a ground-truth manifest | Auto |
 | S5-04 | Data is loaded only into `aeropulse_synthetic`; nothing is sent to GA4 | Manual + Owner |
 
-## Stage 6 — SQL models and data quality
+## Stage 7 — SQL models and data quality
 
 | ID | Criterion | Verification |
 |---|---|---|
@@ -86,7 +93,7 @@ Scope changed by the owner: CI and deployment moved to the deployment stage (DEP
 | S6-03 | The consistency checks in the KPI dictionary §5 pass, or failures are reported | SQL result |
 | S6-04 | Marts exist separately for each data origin | Owner / SQL result |
 
-## Stage 7 — A/B test analysis
+## Stage 8 — A/B test analysis
 
 | ID | Criterion | Verification |
 |---|---|---|
@@ -95,7 +102,7 @@ Scope changed by the owner: CI and deployment moved to the deployment stage (DEP
 | S7-03 | The SRM check runs before the result is reported and blocks it if it fails | Auto |
 | S7-04 | The case study states that results are synthetic and lists limitations | Manual |
 
-## Stage 8 — Dashboards
+## Stage 9 — Dashboards
 
 | ID | Criterion | Verification |
 |---|---|---|
@@ -104,7 +111,7 @@ Scope changed by the owner: CI and deployment moved to the deployment stage (DEP
 | S8-03 | Public viewers can open the report without signing in, or the static fallback is live | Owner (private browser window) |
 | S8-04 | No user-level identifiers appear in public dashboards | Manual |
 
-## Stage 9 — Hardening
+## Post-MVP — Hardening
 
 | ID | Criterion | Verification |
 |---|---|---|

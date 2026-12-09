@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { usePageView } from '../analytics/runtime';
 import { ProgressSteps, type ProgressStep } from './ProgressSteps';
 
 interface Props {
@@ -13,9 +14,10 @@ interface Props {
 export function BookingPage({ step, title, intro, aside, children }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  usePageView(title);
+
   // Move focus to the new heading on step change so screen-reader and keyboard users keep context.
   useEffect(() => {
-    document.title = `${title} · AeroPulse Air (demo)`;
     headingRef.current?.focus();
   }, [title]);
 

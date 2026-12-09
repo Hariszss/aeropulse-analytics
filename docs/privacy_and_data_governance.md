@@ -8,7 +8,7 @@ requirements for the regions the demo is shared in.
 - **No PII is collected.** The booking journey has no name, email, phone, passport or payment
   fields at all (verified by an end-to-end test in Stage 2). Passengers are only counted.
 - Event parameters contain only controlled values (IDs, codes, enums, numbers) defined in the
-  tracking plan. No free text from forms is tracked. A Playwright test enforces this (S3-04).
+  tracking plan. No free text from forms is tracked. Enforced by the tracking-plan validator (any parameter not in the plan is rejected) and the Playwright tracking tests.
 - `user_pseudo_id` (GA4 cookie) and `demo_session_id` are pseudonymous identifiers. They never
   appear in public dashboards.
 - Google Signals and ads features stay off. No advertising tags are used.
@@ -34,9 +34,9 @@ requirements for the regions the demo is shared in.
 | Key | Storage | Set when | Purpose |
 |---|---|---|---|
 | `aeropulse.booking.v1` | sessionStorage | During a booking (implemented, Stage 2) | Booking selections and confirmation, so a refresh does not lose or duplicate a booking. No personal data; cleared when the tab closes. |
-| Consent choice | localStorage | The visitor makes a choice | Remember the choice |
-| `ap_visitor_id` | localStorage | Only after analytics consent | Stable experiment assignment |
-| `demo_session_id`, `event_seq` | sessionStorage | Always (never leaves the browser without consent) | Event sequencing and the inspector |
+| `aeropulse.consent.v1` | localStorage | The visitor makes a choice (implemented, Stage 4) | Remember the choice (status, date, plan version). Strictly necessary for consent itself. |
+| `aeropulse.analytics.v1` | sessionStorage | Only while analytics consent is granted (implemented, Stage 4); deleted on withdrawal | Pseudonymous `demo_session_id`, `event_seq` counter and recorded transaction IDs (purchase dedupe) |
+| Experiment visitor ID (planned) | localStorage | Only after analytics consent (A/B stage) | Stable experiment assignment |
 | GA4 cookies (`_ga`, `_ga_*`) | Cookies | Only after analytics consent | GA4 measurement |
 
 ## 4. Data separation and labelling

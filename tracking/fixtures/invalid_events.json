@@ -1,0 +1,29 @@
+{
+  "description": "Deliberately broken events for data-quality tests. Each case starts from an example in tracking_plan.json, applies 'set' (dot paths; numbers index arrays) and 'delete', and must produce exactly the issue codes in 'expected'.",
+  "events": [
+    { "case": "Missing required parameter", "example": "page_view", "delete": ["event_params.page_path"], "expected": ["missing_required"] },
+    { "case": "Wrong data type (passengers as text)", "example": "search", "set": { "event_params.passengers": "2" }, "expected": ["wrong_type"] },
+    { "case": "Invalid categorical value", "example": "search", "set": { "event_params.trip_type": "round_trip" }, "expected": ["invalid_value"] },
+    { "case": "Negative monetary value", "example": "add_to_cart", "set": { "ecommerce.value": -64 }, "expected": ["invalid_money"] },
+    { "case": "Price with more than 2 decimals", "example": "purchase", "set": { "ecommerce.items.0.price": 216.499 }, "expected": ["invalid_money"] },
+    { "case": "Wrong currency", "example": "purchase", "set": { "ecommerce.currency": "USD" }, "expected": ["invalid_currency"] },
+    { "case": "Value does not match items", "example": "purchase", "set": { "ecommerce.value": 857.96 }, "expected": ["value_mismatch"] },
+    { "case": "Flight quantity differs from passengers", "example": "begin_checkout", "set": { "ecommerce.items.1.quantity": 1, "ecommerce.value": 709.47 }, "expected": ["quantity_mismatch"] },
+    { "case": "Extra bags do not match baggage items", "example": "purchase", "set": { "event_params.extra_bags": 0 }, "expected": ["bag_limit"] },
+    { "case": "Return booking reported as one-way", "example": "purchase", "set": { "event_params.trip_type": "one_way" }, "expected": ["trip_type_mismatch"] },
+    { "case": "Stale parameter leaked from an earlier event", "example": "select_item", "set": { "event_params.fare_family": "standard" }, "expected": ["unexpected_param"] },
+    { "case": "Stale ecommerce object on a non-ecommerce event", "example": "search", "set": { "ecommerce": { "currency": "EUR", "value": 921.96 } }, "expected": ["unexpected_param"] },
+    { "case": "Return date missing on a return search", "example": "search", "delete": ["event_params.return_date"], "expected": ["return_date_mismatch"] },
+    { "case": "Error count does not match codes", "example": "search_validation_error", "set": { "event_params.error_count": 2 }, "expected": ["error_count_mismatch"] },
+    { "case": "Synthetic data in the live pipeline", "example": "page_view", "set": { "data_origin": "synthetic" }, "expected": ["invalid_value"] },
+    { "case": "Malformed event_id", "example": "page_view", "set": { "event_id": "123" }, "expected": ["wrong_type"] },
+    { "case": "Reserved event emitted too early", "example": "page_view", "set": { "event": "experiment_exposure" }, "expected": ["reserved_event"] }
+  ],
+  "sequences": [
+    { "case": "Duplicate event_id", "events": ["search", "select_item"], "set": { "1.event_id": "e0000000-0000-4000-8000-000000000002" }, "expected": ["duplicate_event_id"] },
+    { "case": "Duplicate purchase (same transaction_id twice)", "events": ["search", "begin_checkout", "purchase", "purchase"], "set": { "3.event_id": "e0000000-0000-4000-8000-000000000099" }, "expected": ["duplicate_transaction_id"] },
+    { "case": "Purchase without checkout", "events": ["search", "purchase"], "expected": ["purchase_without_checkout"] },
+    { "case": "Funnel event before its search", "events": ["select_item", "search"], "expected": ["funnel_order"] },
+    { "case": "Sequence gap (an event went missing)", "events": ["search", "select_item", "select_fare"], "set": { "2.event_seq": 5 }, "expected": ["seq_gap"] }
+  ]
+}

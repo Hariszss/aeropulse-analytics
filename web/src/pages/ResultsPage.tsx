@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { resultsEvent } from '../analytics/bookingEvents';
+import { tracker } from '../analytics/runtime';
 import { FlightTimes } from '../components/FlightInfo';
 import { BookingPage } from '../components/BookingPage';
 import { getAirport } from '../domain/airports';
@@ -19,6 +21,7 @@ const SEARCH_DELAY_MS = 450;
 export function ResultsPage({ leg }: { leg: Leg }) {
   const { state, dispatch } = useBooking();
   const navigate = useNavigate();
+  const location = useLocation();
   const search = state.search!; // guaranteed by StepGuard
   const [sort, setSort] = useState<SortKey>('departure');
   const [loading, setLoading] = useState(true);
@@ -40,15 +43,18 @@ export function ResultsPage({ leg }: { leg: Leg }) {
     return sort === 'price' ? [...list].sort((a, b) => a.baseFareCents - b.baseFareCents || a.departureUtc - b.departureUtc) : list;
   }, [origin, destination, date, search.cabin, sort]);
 
-  // Stage 3 interaction point: results displayed (once per searchId + leg, when loading finishes).
+  // One view_item_list per results page view, once loading finishes. The history key dedupes it,
+  // so re-sorting (which re-runs this effect) is not counted as a new view.
+  useEffect(() => {
+    if (!loading) tracker.track(resultsEvent(state, leg, flights, `${location.key}:${leg}`));
+  }, [loading, state, leg, flights, location.key]);
 
-  function selectFlight(flight: FlightOption) {
-    // Stage 3 interaction point: flight selected.
+  function selectFlight(flight: FlightOption, listIndex: number) {
     if (leg === 'outbound') {
-      dispatch({ type: 'outboundSelected', flight });
+      dispatch({ type: 'outboundSelected', flight, listIndex });
       navigate(search.tripType === 'return' ? STEP_PATHS.inbound : STEP_PATHS.fare);
     } else {
-      dispatch({ type: 'inboundSelected', flight });
+      dispatch({ type: 'inboundSelected', flight, listIndex });
       navigate(STEP_PATHS.fare);
     }
   }
@@ -108,7 +114,7 @@ export function ResultsPage({ leg }: { leg: Leg }) {
         </div>
       ) : (
         <ul className="flight-list" data-testid="flight-list">
-          {flights.map((flight) => {
+          {flights.map((flight, i) => {
             const selected = flight.id === selectedId;
             const fromPrice = flight.baseFareCents + TAXES_PER_PASSENGER_SEGMENT_CENTS;
             return (
@@ -129,7 +135,7 @@ export function ResultsPage({ leg }: { leg: Leg }) {
                   <button
                     type="button"
                     className="button button--primary"
-                    onClick={() => selectFlight(flight)}
+                    onClick={() => selectFlight(flight, i + 1)}
                     aria-label={`Select flight ${flight.flightNumber}, from ${formatEur(fromPrice)}`}
                   >
                     Select

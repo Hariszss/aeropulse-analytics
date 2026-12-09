@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { checkoutEvent } from '../analytics/bookingEvents';
+import { tracker } from '../analytics/runtime';
 import { BookingPage } from '../components/BookingPage';
 import { FlightSummary } from '../components/FlightInfo';
 import { PriceSummary, TotalBar } from '../components/PriceSummary';
@@ -15,13 +17,18 @@ export function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const fare = getFare(state.fare!);
   const passengers = state.search!.passengers;
+  const location = useLocation();
+
+  // begin_checkout: once per display of this page (history key), never for an already confirmed booking.
+  useEffect(() => {
+    if (price && !state.confirmation) tracker.track(checkoutEvent(state, price, location.key));
+  }, [state, price, location.key]);
 
   function completeBooking() {
     // Guard against double clicks within the same render; the reducer also ignores a second confirmation.
     if (submitted.current || state.confirmation) return;
     submitted.current = true;
     setSubmitting(true);
-    // Stage 3 interaction point: booking completed (exactly once, here).
     dispatch({ type: 'bookingConfirmed', reference: generateBookingReference(), confirmedAt: new Date().toISOString() });
     navigate(STEP_PATHS.confirmation, { replace: true });
   }

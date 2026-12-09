@@ -98,24 +98,13 @@ Results show "from" prices: Economy Light plus taxes for one passenger on that f
 - State is saved to `sessionStorage` (`aeropulse.booking.v1`). A refresh keeps the booking;
   closing the tab clears it. It contains no personal data and no persistent identifier.
 
-## 6. Interaction points for Stage 3 tracking
+## 6. Tracking (implemented in Stage 4)
 
-No tracking code exists yet, so nothing can fire twice. Each future business event has one
-code location, tied to a user action rather than to rendering (marked
-`Stage 3 interaction point` in the code). Event names are provisional until the tracking plan
-(the single source of truth, TD-04) is written.
-
-| Business event | Provisional GA4 event | Location | Fires when |
-|---|---|---|---|
-| Page view | `page_view` (virtual) | Route change (Layout) | URL path changes |
-| Search submitted | `search` | `SearchPage.handleSubmit` | Valid search submitted |
-| Search validation failed | `search_validation_error` | `SearchPage.handleSubmit` | Submit with errors; send error codes only |
-| Results displayed | `view_item_list` | `ResultsPage` | Loading finishes, once per `searchId` + leg |
-| Flight selected | `select_item` | `ResultsPage.selectFlight` | Select clicked (outbound or return) |
-| Fare selected | `select_fare` | `FarePage.choose` | Fare chosen |
-| Baggage changed | `select_baggage` | `ExtrasPage.setBags` | Bag count set (absolute count) |
-| Checkout started | `begin_checkout` | `ExtrasPage` "Continue to checkout" | Button clicked |
-| Booking completed | `purchase` | `CheckoutPage.completeBooking` | First confirmation only; reference = `transaction_id` |
+Tracking is implemented. See [tracking_implementation.md](tracking_implementation.md) for the event inventory,
+consent handling and validation. Business events are derived from booking state changes in
+`BookingContext` (`deriveBookingEvents`). View events come from the pages, deduplicated per history entry.
+The booking logic itself was not changed, apart from an optional `listIndex` on flight selection
+actions that only analytics reads.
 
 ## 7. Known limitations
 

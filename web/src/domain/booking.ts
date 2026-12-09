@@ -25,8 +25,8 @@ export interface BookingState {
 
 export type BookingAction =
   | { type: 'searchSubmitted'; search: SearchCriteria; searchId: string }
-  | { type: 'outboundSelected'; flight: FlightOption }
-  | { type: 'inboundSelected'; flight: FlightOption }
+  | { type: 'outboundSelected'; flight: FlightOption; listIndex?: number }
+  | { type: 'inboundSelected'; flight: FlightOption; listIndex?: number }
   | { type: 'fareSelected'; fare: FareFamily }
   | { type: 'extraBagsSet'; passengerIndex: number; count: number }
   | { type: 'bookingConfirmed'; reference: string; confirmedAt: string }

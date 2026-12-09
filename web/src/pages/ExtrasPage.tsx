@@ -15,7 +15,6 @@ export function ExtrasPage() {
   const segmentText = segments === 1 ? 'the flight' : `both flights (${segments} segments)`;
 
   function setBags(passengerIndex: number, count: number) {
-    // Stage 3 interaction point: baggage selection changed (absolute count, so re-selecting never double-charges).
     dispatch({ type: 'extraBagsSet', passengerIndex, count });
   }
 
@@ -76,7 +75,6 @@ export function ExtrasPage() {
         <button type="button" className="button button--ghost" onClick={() => navigate(STEP_PATHS.fare)}>
           Back to fares
         </button>
-        {/* Stage 3 interaction point: checkout started. */}
         <button type="button" className="button button--primary" onClick={() => navigate(STEP_PATHS.checkout)}>
           Continue to checkout
         </button>

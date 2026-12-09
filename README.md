@@ -37,14 +37,15 @@ Details: [business requirements](docs/business_requirements.md) and [KPI diction
 | Booking simulation: search, one-way/return, fares, baggage, checkout, confirmation | **Live** |
 | Unit, end-to-end, keyboard and accessibility (axe-core) tests | **Live in CI** |
 | Public deployment on Cloudflare Pages (free plan) | **Live** |
-| JavaScript data layer, consent banner, event inspector | Planned |
+| Tracking plan (10 events), JavaScript data layer, consent banner (Basic Consent Mode), event inspector | **Implemented** (Stage 4; on the live site after the next deploy) |
 | Google Tag Manager and Google Analytics 4 | Planned (not implemented) |
 | BigQuery export, SQL models, data quality checks | Planned (not implemented) |
 | Looker Studio dashboards | Planned (not implemented) |
 | A/B test analysis | Planned (not implemented) |
 
-The website currently sends **no data to any analytics service**. Nothing above marked "Planned"
-exists yet.
+The website sends **no data to any analytics service**. With consent, events go only to the page's
+`window.dataLayer`; GTM and GA4 are not connected yet (Stage 5). Nothing marked "Planned" exists yet.
+How tracking works: [docs/tracking_implementation.md](docs/tracking_implementation.md).
 
 ## Screenshots
 
@@ -53,6 +54,9 @@ exists yet.
 | ![Flight search](docs/screenshots/stage-2/desktop-01-home-search.png) | ![Flight results](docs/screenshots/stage-2/desktop-02-results-outbound.png) |
 | **Fare selection** | **Checkout** |
 | ![Fare selection](docs/screenshots/stage-2/desktop-03-fare-selection.png) | ![Checkout](docs/screenshots/stage-2/desktop-05-checkout.png) |
+
+| **Consent banner** | **Event inspector** |
+| ![Consent banner](docs/screenshots/stage-4/01-consent-banner.png) | ![Event inspector](docs/screenshots/stage-4/02-event-inspector.png) |
 
 Mobile views and the remaining steps: [docs/screenshots/stage-2](docs/screenshots/stage-2/).
 
@@ -63,7 +67,8 @@ Mobile views and the remaining steps: [docs/screenshots/stage-2](docs/screenshot
 | Booking application | React 19, TypeScript, Vite, React Router, plain CSS |
 | Testing | Vitest (unit), Playwright (end-to-end, desktop + mobile), axe-core (WCAG 2.1 A/AA) |
 | CI/CD | GitHub Actions; Cloudflare Pages (static hosting, free plan) |
-| Planned analytics stack | JavaScript data layer, Google Tag Manager, Google Analytics 4, BigQuery (sandbox), SQL, Looker Studio, Python |
+| Tracking | Typed `window.dataLayer` module validated against `tracking/tracking_plan.json`, Google Consent Mode commands |
+| Planned analytics stack | Google Tag Manager, Google Analytics 4, BigQuery (sandbox), SQL, Looker Studio, Python |
 
 ## Architecture
 
@@ -121,19 +126,23 @@ BASE_URL=https://aeropulse-analytics.pages.dev npx playwright test --grep-invert
 - No backend, so bookings cannot be reconciled against an authoritative transaction record.
 - Unknown URLs show the app's "Page not found" page with HTTP status 200 (static single-page
   hosting).
-- Analytics capabilities are planned and listed above as such.
+- Tracking stops at the data layer until GTM/GA4 are connected. The inspector shows only this browser
+  tab's events and never claims GA4 receipt.
+- Sequence numbers reveal lost events but cannot prove that every event was created (no backend).
+- Analytics capabilities after the data layer are planned and listed above as such.
 
 ## Roadmap
 
-Next stages: tracking layer (data layer, consent, event inspector) → GTM and GA4 → BigQuery and
-SQL → synthetic data and data quality → A/B test analysis → dashboards.
+Next: GTM and GA4 (validated with Tag Assistant and DebugView) → BigQuery and SQL funnel analysis →
+one Looker Studio dashboard → one A/B test case study on labelled synthetic data.
 See the [project roadmap](docs/project_roadmap.md) and [acceptance criteria](docs/acceptance_criteria.md).
 
 ## Documentation
 
 | Document | Content |
 |---|---|
-| [Booking application](docs/booking_application.md) | Commands, deployment settings, pricing, state, tracking interaction points |
+| [Booking application](docs/booking_application.md) | Commands, deployment settings, pricing, state |
+| [Tracking implementation](docs/tracking_implementation.md) | Data layer, events, consent, validation, worked example |
 | [Business requirements](docs/business_requirements.md) | Use cases, stakeholders, functional requirements |
 | [KPI dictionary](docs/kpi_dictionary.md) | KPI formulas, levels and assumptions |
 | [System architecture](docs/system_architecture.md) | Components, data flows, free-tier checks, fallbacks |

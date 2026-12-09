@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { BookingPage } from '../components/BookingPage';
 import { FlightSummary } from '../components/FlightInfo';
 import { PriceSummary } from '../components/PriceSummary';
@@ -34,6 +34,10 @@ export function ConfirmationPage() {
         {state.outbound && <FlightSummary flight={state.outbound} label="Outbound" />}
         {state.inbound && <FlightSummary flight={state.inbound} label="Return" />}
       </section>
+
+      <p className="small">
+        <Link to="/analytics">See the tracking events this booking created</Link>
+      </p>
 
       <div className="step-actions">
         <button type="button" className="button button--primary" onClick={startNewBooking}>

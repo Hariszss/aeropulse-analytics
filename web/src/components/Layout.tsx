@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ConsentBanner } from './ConsentBanner';
 import { Logo } from './Logo';
 
 export function Layout() {
   const { pathname } = useLocation();
   // "Book a flight" stays highlighted on the search page and on every booking step.
   const bookingActive = pathname === '/' || pathname.startsWith('/book/');
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   return (
     <>
       <a className="skip-link" href="#main">
@@ -36,6 +39,7 @@ export function Layout() {
           </nav>
         </div>
       </header>
+      <ConsentBanner reopened={privacyOpen} onClose={() => setPrivacyOpen(false)} />
       <main id="main" tabIndex={-1}>
         <Outlet />
       </main>
@@ -45,8 +49,11 @@ export function Layout() {
             AeroPulse Air is fictional. This independent educational project simulates an airline booking journey for
             digital analytics practice. No real flights, reservations or payments.
           </p>
-          <p>
+          <p className="site-footer__links">
             <Link to="/about">About this project</Link>
+            <button type="button" className="link-button" onClick={() => setPrivacyOpen(true)}>
+              Privacy settings
+            </button>
           </p>
         </div>
       </footer>

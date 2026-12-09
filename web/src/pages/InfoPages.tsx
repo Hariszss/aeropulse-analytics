@@ -1,62 +1,8 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-
-function usePageTitle(title: string) {
-  useEffect(() => {
-    document.title = `${title} · AeroPulse Air (demo)`;
-  }, [title]);
-}
-
-const PLANNED = [
-  {
-    title: 'Event tracking with a data layer',
-    text: 'Each booking step pushes a documented event to a JavaScript data layer, read by Google Tag Manager and sent to Google Analytics 4 only after consent.',
-  },
-  {
-    title: 'Live event inspector',
-    text: 'A panel that shows the events your own browser generates while you book, so the tracking can be inspected in real time.',
-  },
-  {
-    title: 'Data quality validation',
-    text: 'Checks for missing, duplicated and out-of-order events against an independent tracking specification.',
-  },
-  {
-    title: 'Business dashboards',
-    text: 'Looker Studio reports on funnel conversion, devices, routes and simulated revenue, built on BigQuery.',
-  },
-  {
-    title: 'A/B experiment case study',
-    text: 'A test of an alternative fare-selection layout, with sample-size planning and statistical analysis.',
-  },
-];
-
-export function AnalyticsPage() {
-  usePageTitle('Analytics');
-  return (
-    <div className="container prose-page">
-      <h1 className="page-title">Analytics</h1>
-      <div className="callout" role="note">
-        <strong>Not implemented yet.</strong> This site currently sends no data to any analytics service. The capabilities
-        below are planned for upcoming project stages. No metrics are shown until they come from real collected or clearly
-        labelled synthetic data.
-      </div>
-      <ul className="plan-list">
-        {PLANNED.map((item) => (
-          <li key={item.title} className="card">
-            <div className="plan-list__head">
-              <h2 className="h3">{item.title}</h2>
-              <span className="badge">Planned</span>
-            </div>
-            <p>{item.text}</p>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+import { usePageView } from '../analytics/runtime';
 
 export function AboutPage() {
-  usePageTitle('About this project');
+  usePageView('About this project');
   return (
     <div className="container prose-page">
       <h1 className="page-title">About this project</h1>
@@ -87,15 +33,19 @@ export function AboutPage() {
       <h2>Technology</h2>
       <ul>
         <li>
-          <strong>Booking application:</strong> React, TypeScript and Vite, hosted as a static site (Cloudflare Pages
-          planned)
+          <strong>Booking application:</strong> React, TypeScript and Vite, hosted as a static site on
+          Cloudflare Pages
         </li>
         <li>
           <strong>Testing:</strong> Vitest unit tests and Playwright end-to-end tests
         </li>
         <li>
-          <strong>Planned analytics stack:</strong> JavaScript data layer, Google Tag Manager, Google Analytics 4,
-          BigQuery, SQL, Looker Studio and Python, with GitHub Actions for automation
+          <strong>Tracking:</strong> a typed JavaScript data layer, validated against a tracking plan, with consent
+          handling. See the Analytics page
+        </li>
+        <li>
+          <strong>Planned analytics stack:</strong> Google Tag Manager, Google Analytics 4, BigQuery, SQL, Looker Studio
+          and Python. GitHub Actions already runs the tests
         </li>
       </ul>
 
@@ -120,7 +70,7 @@ export function AboutPage() {
 }
 
 export function NotFoundPage() {
-  usePageTitle('Page not found');
+  usePageView('Page not found');
   return (
     <div className="container prose-page">
       <h1 className="page-title">Page not found</h1>
